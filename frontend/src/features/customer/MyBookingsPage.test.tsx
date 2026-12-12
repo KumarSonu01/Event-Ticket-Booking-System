@@ -37,7 +37,8 @@ describe('MyBookingsPage', () => {
 
     renderWithProviders(<MyBookingsPage />, { user: customer });
 
-    expect(await screen.findByText('Laugh Riot: Stand-up Night')).toBeInTheDocument();
+    expect((await screen.findAllByText('Laugh Riot: Stand-up Night')).length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('button', { name: 'Past (1)' }));
     expect(screen.getByText('Derby Night Football')).toBeInTheDocument();
     expect(screen.getByText('Active Tickets')).toBeInTheDocument();
     expect(screen.getByText('Digital Door Pass')).toBeInTheDocument();
@@ -57,7 +58,7 @@ describe('MyBookingsPage', () => {
 
     renderWithProviders(<MyBookingsPage />, { user: customer });
 
-    await screen.findByText('Laugh Riot: Stand-up Night');
+    await screen.findAllByText('Laugh Riot: Stand-up Night');
     await userEvent.click(screen.getByRole('button', { name: /Cancel Booking/ }));
     expect(screen.getByRole('dialog')).toHaveTextContent('Cancel this booking?');
     await userEvent.click(screen.getByRole('button', { name: 'Yes, cancel booking' }));

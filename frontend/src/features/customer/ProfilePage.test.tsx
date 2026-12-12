@@ -13,7 +13,7 @@ describe('ProfilePage', () => {
   it('loads the profile and saves personal details', async () => {
     const fetchMock = installFetch({
       'GET /users/me': customer,
-      'PATCH /users/me': (init) => {
+      'PATCH /users/me': (init: RequestInit) => {
         const body = JSON.parse(String(init.body)) as { name: string };
         return { ...customer, name: body.name };
       },

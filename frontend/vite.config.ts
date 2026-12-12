@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
@@ -15,6 +15,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json-summary'],
       include: ['src/shared/**/*.{ts,tsx}', 'src/features/**/*.{ts,tsx}'],
+      exclude: ['src/shared/types.ts', '**/*.test.{ts,tsx}'],
     },
   },
 });

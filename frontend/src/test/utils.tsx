@@ -102,6 +102,7 @@ export function installFetch(
     }
     if (route instanceof Response) return route;
     const value = typeof route === 'function' ? route(init) : route;
+    if (value instanceof Response) return value;
     return jsonResponse(value);
   });
   vi.stubGlobal('fetch', fetchMock);

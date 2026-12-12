@@ -1,0 +1,83 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiFetch, toQuery } from '../../shared/api';
+import type { Event, EventCategory, EventLayout, EventSearchFilters } from '../../shared/types';
+
+/** Payload used to create an event from the organiser console. */
+export interface CreateEventPayload {
+  eventCode: string;
+  name: string;
+  headliner?: string;
+  venue: string;
+  category: EventCategory;
+  layout: EventLayout;
+  dateTime: string;
+  priceCents: number;
+  seatsAvailable: number;
+}
+
+/** Fields the organiser console can change on an existing event. */
+export type UpdateEventPayload = Partial<CreateEventPayload>;
+
+/** Lists every event, including past and sold-out ones. */
+export function fetchAllEvents(filters: Pick<EventSearchFilters, 'name' | 'venue' | 'category'> = {}) {
+  return apiFetch<{ events: Event[]; count: number }>(
+    `/admin/events${toQuery(filters as Record<string, string | undefined>)}`,
+  );
+}
+
+/** Publishes a new event. */
+export function createEvent(payload: CreateEventPayload): Promise<Event> {
+  return apiFetch<Event>('/events', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+/** Updates an event. */
+export function updateEvent(id: string, payload: UpdateEventPayload): Promise<Event> {
+  return apiFetch<Event>(`/events/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Deletes an event. */
+export function deleteEvent(id: string): Promise<void> {
+  return apiFetch<void>(`/events/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+/** Adds seats to the live inventory. */
+export function addSeats(id: string, seats: number): Promise<Event> {
+  return apiFetch<Event>(`/events/${encodeURIComponent(id)}/add-seats`, {
+    method: 'POST',
+    body: JSON.stringify({ seats }),
+  });
+}
+
+/** React Query hook for the admin event list. */
+export function useAdminEvents(filters: Pick<EventSearchFilters, 'name' | 'venue' | 'category'>) {
+  return useQuery({ queryKey: ['admin-events', filters], queryFn: () => fetchAllEvents(filters) });
+}
+
+/** Invalidates every event query after an admin mutation. */
+function useInvalidateEvents() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin-events'] });
+    void queryClient.invalidateQueries({ queryKey: ['events'] });
+  };
+}
+
+/** Admin event mutations grouped for the console. */
+export function useAdminMutations() {
+  const invalidate = useInvalidateEvents();
+  const create = useMutation({ mutationFn: createEvent, onSuccess: invalidate });
+  const update = useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateEventPayload }) =>
+      updateEvent(id, payload),
+    onSuccess: invalidate,
+  });
+  const remove = useMutation({ mutationFn: deleteEvent, onSuccess: invalidate });
+  const seats = useMutation({
+    mutationFn: ({ id, seats: count }: { id: string; seats: number }) => addSeats(id, count),
+    onSuccess: invalidate,
+  });
+  return { create, update, remove, seats };
+}
