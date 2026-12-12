@@ -1,0 +1,70 @@
+import { randomUUID } from 'node:crypto';
+import bcrypt from 'bcrypt';
+import type { Booking, Event, Prisma, Role, User } from '@prisma/client';
+import { prisma } from '../../src/db/prisma';
+import { signAuthToken } from '../../src/common/utils/jwt';
+
+/** Deletes all rows between tests, keeping the schema intact. */
+export async function resetDatabase(): Promise<void> {
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE "Booking", "Event", "User" RESTART IDENTITY CASCADE');
+}
+
+/** Creates a user with a known password and returns it. */
+export async function createUser(
+  overrides: Partial<Pick<User, 'name' | 'email' | 'role' | 'age'>> = {},
+): Promise<User> {
+  return prisma.user.create({
+    data: {
+      name: overrides.name ?? 'Test User',
+      email: overrides.email ?? `user-${randomUUID()}@example.com`,
+      passwordHash: await bcrypt.hash('Password@123', 4),
+      role: (overrides.role ?? 'CUSTOMER') as Role,
+      age: overrides.age ?? null,
+    },
+  });
+}
+
+/** Signs a valid access token for a user. */
+export function tokenFor(user: User): string {
+  return signAuthToken({ sub: user.id, role: user.role, email: user.email });
+}
+
+/** Builds event data with sensible defaults and a unique code. */
+export function eventData(overrides: Partial<Prisma.EventUncheckedCreateInput> = {}) {
+  return {
+    eventCode: `SP-${Math.floor(Math.random() * 9000 + 1000)}`,
+    name: 'Midnight Echoes Live',
+    headliner: 'The Midnight Echoes',
+    venue: 'Chakradharpur Arena',
+    category: 'CONCERT' as const,
+    layout: 'SEATED' as const,
+    dateTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    priceCents: 120_000,
+    seatsAvailable: 40,
+    ...overrides,
+  };
+}
+
+/** Creates an event directly through Prisma. */
+export function createEvent(overrides: Partial<Prisma.EventUncheckedCreateInput> = {}): Promise<Event> {
+  return prisma.event.create({ data: eventData(overrides) });
+}
+
+/** Creates a booking directly through Prisma. */
+export function createBooking(
+  userId: string,
+  eventId: string,
+  overrides: Partial<Prisma.BookingUncheckedCreateInput> = {},
+): Promise<Booking> {
+  return prisma.booking.create({
+    data: {
+      reference: `TKT-${Math.floor(Math.random() * 9000 + 1000)}`,
+      userId,
+      eventId,
+      tickets: 1,
+      totalPriceCents: 120_000,
+      status: 'CONFIRMED',
+      ...overrides,
+    },
+  });
+}
