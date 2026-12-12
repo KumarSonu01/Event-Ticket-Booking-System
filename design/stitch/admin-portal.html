@@ -1,0 +1,627 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stage Pass — Admin &amp; Organiser Portal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'header-bg': '#1F2533',
+        'on-header': '#FFFFFF',
+        'subnav-bg': '#2B3148',
+        'on-subnav': '#E2E8F0',
+        'footer-bg': '#2B3148',
+        'on-footer': '#CBD5E1',
+        'neutral-canvas': '#F5F5F7',
+        'card-white': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#B10046',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D91B5C',
+        'light-on-primary-container': '#FFF3F3',
+        'light-secondary': '#A33852',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD7D97',
+        'light-on-secondary-container': '#751230',
+        'light-tertiary': '#006634',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#008244',
+        'light-on-tertiary-container': '#DCFFE0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F7',
+        'light-on-background': '#27171A',
+        'light-surface': '#FFF8F7',
+        'light-surface-dim': '#F0D3D6',
+        'light-surface-bright': '#FFF8F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0F1',
+        'light-surface-container': '#FFE9EA',
+        'light-surface-container-high': '#FFE1E4',
+        'light-surface-container-highest': '#F9DBDE',
+        'light-on-surface': '#27171A',
+        'light-surface-variant': '#FFD9DE',
+        'light-on-surface-variant': '#5B4044',
+        'light-outline': '#8F6F73',
+        'light-outline-variant': '#E3BDC2',
+        'light-inverse-surface': '#3E2C2E',
+        'light-inverse-on-surface': '#FFECEE',
+        'light-inverse-primary': '#FFB2BE',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#FFB2BE',
+        'dark-on-primary': '#660026',
+        'dark-primary-container': '#D91B5C',
+        'dark-on-primary-container': '#FFF3F3',
+        'dark-secondary': '#FFB2BE',
+        'dark-on-secondary': '#650326',
+        'dark-secondary-container': '#841F3B',
+        'dark-on-secondary-container': '#FF97A9',
+        'dark-tertiary': '#73DC93',
+        'dark-on-tertiary': '#00391A',
+        'dark-tertiary-container': '#008244',
+        'dark-on-tertiary-container': '#DCFFE0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1E0F12',
+        'dark-on-background': '#F9DBDE',
+        'dark-surface': '#1E0F12',
+        'dark-surface-dim': '#1E0F12',
+        'dark-surface-bright': '#473437',
+        'dark-surface-container-lowest': '#180A0D',
+        'dark-surface-container-low': '#27171A',
+        'dark-surface-container': '#2C1B1E',
+        'dark-surface-container-high': '#372528',
+        'dark-surface-container-highest': '#423033',
+        'dark-on-surface': '#F9DBDE',
+        'dark-surface-variant': '#5B4044',
+        'dark-on-surface-variant': '#E3BDC2',
+        'dark-outline': '#AA888D',
+        'dark-outline-variant': '#5B4044',
+        'dark-inverse-surface': '#F9DBDE',
+        'dark-inverse-on-surface': '#3E2C2E',
+        'dark-inverse-primary': '#BC004C',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-neutral-canvas text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Admin Portal Header -->
+    <header class="bg-header-bg text-on-header sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <a href="../home/StagePassHome.html" class="flex items-center gap-gutter-sm shrink-0">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary text-light-on-primary">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">confirmation_number</span>
+            </span>
+            <span class="font-headline text-headline-md text-on-header">Stage Pass</span>
+          </a>
+          <span class="hidden sm:inline-flex items-center gap-gutter-xs bg-subnav-bg text-on-header border border-on-subnav/30 px-gutter-sm py-gutter-xs rounded-full font-body text-label-md">
+            <span class="material-symbols-outlined text-label-md" aria-hidden="true">admin_panel_settings</span>
+            Organiser &amp; Admin Portal
+          </span>
+        </div>
+
+        <nav aria-label="Admin Navigation" class="flex items-center gap-gutter-md">
+          <span id="sessionPill" class="inline-flex items-center gap-gutter-xs bg-light-tertiary text-light-on-tertiary px-gutter-sm py-gutter-xs rounded-full font-body text-label-md">
+            <span class="material-symbols-outlined text-label-md" aria-hidden="true">verified_user</span>
+            Admin Unlocked
+          </span>
+          <a href="../events/EventsCatalog.html" class="text-label-lg text-on-subnav hover:text-on-header px-gutter-sm py-gutter-xs transition-colors">Public Events</a>
+          <a href="../home/StagePassHome.html" class="text-label-lg text-on-subnav hover:text-on-header px-gutter-sm py-gutter-xs transition-colors">Home</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col gap-gutter-xl">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Organiser &amp; Admin Console</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Authenticate with your secret organiser code to create events, update details, remove cancelled shows, and expand venue seats.</p>
+        </div>
+        <button type="button" id="toggleLockBtn" class="inline-flex items-center gap-gutter-xs bg-card-white hover:bg-light-surface-container-low text-light-primary border border-light-primary px-gutter-md py-gutter-xs rounded font-body text-label-lg transition-colors shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock</span>
+          <span>Lock Session</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- Left Column: Admin Sign In / Sign Up with Secret Code -->
+        <aside class="lg:col-span-4 bg-card-white rounded-md border border-light-outline-variant shadow-sm p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm border-b border-light-outline-variant pb-gutter-sm">
+            <span class="material-symbols-outlined text-light-primary text-headline-sm" aria-hidden="true">key</span>
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface">Admin Access Gate</h2>
+              <p class="font-body text-label-md text-light-on-surface-variant">Secret code required for admin actions</p>
+            </div>
+          </div>
+
+          <!-- Sign In / Sign Up Tabs -->
+          <div class="grid grid-cols-2 bg-neutral-canvas p-gutter-xs rounded border border-light-outline-variant">
+            <button type="button" id="adminTabSignin" class="py-gutter-xs rounded bg-card-white text-light-primary font-body text-label-lg shadow-sm">Admin Sign In</button>
+            <button type="button" id="adminTabSignup" class="py-gutter-xs rounded text-light-on-surface-variant hover:text-light-on-surface font-body text-label-lg">Admin Sign Up</button>
+          </div>
+
+          <!-- Admin Sign In Form -->
+          <form id="adminSigninForm" class="flex flex-col gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-label-md text-light-on-surface">Admin email</span>
+              <input type="email" value="organiser@stagepass.example" placeholder="organiser@stagepass.example" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-label-md text-light-on-surface">Password</span>
+              <div class="relative flex items-center">
+                <input id="adminSigninPass" type="password" value="AdminPass2026!" class="w-full rounded border border-light-outline-variant bg-card-white pl-gutter-md pr-10 py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <button type="button" onclick="toggleSecret(&#39;adminSigninPass&#39;, this)" aria-label="Toggle password" class="absolute right-gutter-sm text-light-on-surface-variant hover:text-light-on-surface">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-label-md text-light-on-surface">Secret admin code</span>
+              <div class="relative flex items-center">
+                <input id="adminSigninSecret" type="password" value="STAGEPASS-ADMIN-2026" placeholder="Enter secret code" class="w-full rounded border border-light-outline-variant bg-card-white pl-gutter-md pr-10 py-gutter-sm font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <button type="button" onclick="toggleSecret(&#39;adminSigninSecret&#39;, this)" aria-label="Toggle secret code" class="absolute right-gutter-sm text-light-on-surface-variant hover:text-light-on-surface">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+              <span class="font-body text-label-md text-light-on-surface-variant">Demo secret: <code class="font-mono text-light-primary">STAGEPASS-ADMIN-2026</code></span>
+            </label>
+
+            <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full bg-light-primary hover:bg-light-primary-container text-light-on-primary py-gutter-sm rounded font-body text-label-lg transition-colors">
+              <span data-design-text-token="label-lg">Verify &amp; Unlock Admin</span>
+            </button>
+          </form>
+
+          <!-- Admin Sign Up Form -->
+          <form id="adminSignupForm" hidden class="flex flex-col gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-label-md text-light-on-surface">Organiser name</span>
+              <input type="text" placeholder="Rohan Verma" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-label-md text-light-on-surface">Admin email</span>
+              <input type="email" placeholder="rohan@venue.example" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-label-md text-light-on-surface">Create password</span>
+              <input type="password" placeholder="Minimum 8 characters" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-label-md text-light-on-surface">Secret admin code</span>
+              <div class="relative flex items-center">
+                <input id="adminSignupSecret" type="password" value="STAGEPASS-ADMIN-2026" placeholder="Required secret code" class="w-full rounded border border-light-outline-variant bg-card-white pl-gutter-md pr-10 py-gutter-sm font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <button type="button" onclick="toggleSecret(&#39;adminSignupSecret&#39;, this)" aria-label="Toggle secret code" class="absolute right-gutter-sm text-light-on-surface-variant hover:text-light-on-surface">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </label>
+
+            <button type="submit" class="w-full bg-light-primary hover:bg-light-primary-container text-light-on-primary py-gutter-sm rounded font-body text-label-lg transition-colors">
+              Register Admin Account
+            </button>
+          </form>
+
+          <div id="authFeedback" hidden class="p-gutter-sm rounded text-body-md font-semibold"></div>
+        </aside>
+
+        <!-- Right Column: Event CRUD & Seat Management -->
+        <section id="adminWorkspace" class="lg:col-span-8 flex flex-col gap-gutter-lg">
+
+          <!-- Live Inventory Metrics -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+            <div class="bg-card-white p-gutter-md rounded-md border border-light-outline-variant">
+              <p class="font-body text-label-md text-light-on-surface-variant">Listed Events</p>
+              <p id="metricEvents" class="font-headline text-headline-lg text-light-on-surface tabular-nums mt-gutter-xs">4</p>
+            </div>
+            <div class="bg-card-white p-gutter-md rounded-md border border-light-outline-variant">
+              <p class="font-body text-label-md text-light-on-surface-variant">Total Open Seats</p>
+              <p id="metricSeats" class="font-headline text-headline-lg text-light-tertiary tabular-nums mt-gutter-xs">161</p>
+            </div>
+            <div class="bg-card-white p-gutter-md rounded-md border border-light-outline-variant">
+              <p class="font-body text-label-md text-light-on-surface-variant">Sold Out / Closed</p>
+              <p id="metricClosed" class="font-headline text-headline-lg text-light-primary tabular-nums mt-gutter-xs">2</p>
+            </div>
+          </div>
+
+          <!-- Add New Event Card -->
+          <div class="bg-card-white rounded-md border border-light-outline-variant shadow-sm p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between border-b border-light-outline-variant pb-gutter-sm">
+              <h2 class="font-headline text-headline-sm text-light-on-surface">Add New Event</h2>
+              <span class="font-body text-label-md text-light-on-surface-variant">Publishes immediately to Stage Pass</span>
+            </div>
+
+            <form id="addEventForm" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-md text-light-on-surface">Event code</span>
+                <input id="newCode" type="text" required placeholder="SP-105" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-xs font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+
+              <label class="sm:col-span-2 flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-md text-light-on-surface">Event title</span>
+                <input id="newTitle" type="text" required placeholder="Indie Acoustic Evening" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-xs text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-md text-light-on-surface">Category</span>
+                <select id="newCategory" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-xs text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  <option value="Live Music &amp; Comedy">Live Music &amp; Comedy</option>
+                  <option value="Theatre &amp; Arts">Theatre &amp; Arts</option>
+                  <option value="Sports">Sports</option>
+                  <option value="Tech &amp; Business">Tech &amp; Business</option>
+                  <option value="Festivals">Festivals</option>
+                </select>
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-md text-light-on-surface">Headliner / Speaker</span>
+                <input id="newHeadliner" type="text" required placeholder="Kavya Iyer" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-xs text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-md text-light-on-surface">Venue</span>
+                <input id="newVenue" type="text" required placeholder="Old Town Theatre" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-xs text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-md text-light-on-surface">Layout</span>
+                <select id="newLayout" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-xs text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  <option value="Seated">Seated</option>
+                  <option value="Standing">Standing</option>
+                </select>
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-md text-light-on-surface">Price (₹)</span>
+                <input id="newPrice" type="number" min="0" required value="500" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-xs text-body-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-md text-light-on-surface">Initial seats</span>
+                <input id="newSeats" type="number" min="0" required value="80" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-xs text-body-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+
+              <div class="sm:col-span-3 flex justify-end pt-gutter-xs">
+                <button type="submit" class="admin-action-btn inline-flex items-center justify-center gap-gutter-xs bg-light-primary hover:bg-light-primary-container text-light-on-primary px-gutter-lg py-gutter-xs rounded font-body text-label-lg transition-colors">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_circle</span>
+                  Publish Event
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Manage Events & Add Seats Table -->
+          <div class="bg-card-white rounded-md border border-light-outline-variant shadow-sm overflow-hidden">
+            <div class="p-gutter-lg border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+              <div>
+                <h2 class="font-headline text-headline-sm text-light-on-surface">Manage Events &amp; Expand Seats</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant">Update event details, add seats when a venue expands, or delete cancelled shows.</p>
+              </div>
+              <div class="relative w-full sm:w-64">
+                <span class="material-symbols-outlined absolute left-gutter-sm top-2 text-light-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">search</span>
+                <input id="adminSearch" type="search" placeholder="Filter by code or title..." class="w-full rounded border border-light-outline-variant bg-neutral-canvas pl-9 pr-gutter-sm py-gutter-xs text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-neutral-canvas border-b border-light-outline-variant font-body text-label-md text-light-on-surface-variant">
+                    <th class="py-gutter-sm px-gutter-md">Event</th>
+                    <th class="py-gutter-sm px-gutter-md">Venue &amp; Layout</th>
+                    <th class="py-gutter-sm px-gutter-md">Price</th>
+                    <th class="py-gutter-sm px-gutter-md">Seats</th>
+                    <th class="py-gutter-sm px-gutter-md">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminEventsBody" class="divide-y divide-light-outline-variant text-body-md">
+                  <!-- Populated by inline script -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+      </div>
+    </main>
+
+    <!-- Persistent Footer -->
+    <footer class="bg-footer-bg text-on-footer mt-auto">
+      <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-xl">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-xl pb-gutter-xl border-b border-on-subnav/20">
+          <div class="md:col-span-1 flex flex-col gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">confirmation_number</span>
+              </span>
+              <span class="font-headline text-headline-sm text-on-header">Stage Pass</span>
+            </div>
+            <p class="font-body text-body-md text-on-footer">Your next night out, one tap away.</p>
+            <p class="font-body text-label-md text-on-subnav">Stage Pass Pvt. Ltd. (demo entity)</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-body text-label-lg text-on-header mb-gutter-xs">Contact &amp; Venue Office</h3>
+            <p class="font-body text-body-md">Email: hello@stagepass.example</p>
+            <p class="font-body text-body-md">Support: support@stagepass.example</p>
+            <p class="font-body text-body-md tabular-nums">Phone: +91 00000 00000</p>
+            <p class="font-body text-body-md">12 Market Road, Chakradharpur, Jharkhand, India</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-body text-label-lg text-on-header mb-gutter-xs">Explore</h3>
+            <a href="../home/StagePassHome.html" class="font-body text-body-md hover:text-on-header">About us</a>
+            <a href="../events/EventsCatalog.html" class="font-body text-body-md hover:text-on-header">Events</a>
+            <a href="../booking/BookingCheckout.html" class="font-body text-body-md hover:text-on-header">How booking works</a>
+            <a href="../privacy/PrivacyPolicy.html" class="font-body text-body-md hover:text-on-header">Terms</a>
+            <a href="../privacy/PrivacyPolicy.html" class="font-body text-body-md hover:text-on-header">Privacy</a>
+            <a href="../admin/AdminPortal.html" class="font-body text-body-md hover:text-on-header">Organisers</a>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-body text-label-lg text-on-header mb-gutter-xs">Connect</h3>
+            <div class="flex flex-wrap gap-gutter-md">
+              <a href="#instagram" class="font-body text-body-md hover:text-on-header">Instagram</a>
+              <a href="#x" class="font-body text-body-md hover:text-on-header">X</a>
+              <a href="#linkedin" class="font-body text-body-md hover:text-on-header">LinkedIn</a>
+            </div>
+            <p class="font-body text-label-md text-on-subnav mt-gutter-sm">Simulated ticketing demo. No real money moves.</p>
+          </div>
+        </div>
+
+        <div class="pt-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-sm">
+          <p class="font-body text-label-md text-on-footer">© 2026 Stage Pass. All rights reserved.</p>
+          <p class="font-body text-label-md text-on-footer">Fair cancellation available before showtime.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    var SECRET_CODE = 'STAGEPASS-ADMIN-2026';
+    var isUnlocked = true;
+    var editingIndex = -1;
+    var eventsData = [
+      { code: 'SP-100', title: 'Laugh Riot: Stand-up Night', headliner: 'Arjun Mehta', venue: 'Old Town Theatre', layout: 'Seated', price: 450, seats: 41, past: false },
+      { code: 'MB-201', title: 'Monsoon Beats Live', headliner: 'The Ragas', venue: 'Riverside Lawn', layout: 'Standing', price: 1200, seats: 120, past: false },
+      { code: 'TC-310', title: 'Tech Summit 2027', headliner: 'Priya Nair', venue: 'Civic Expo Hall', layout: 'Seated', price: 600, seats: 0, past: false },
+      { code: 'FC-044', title: 'Derby Night Football', headliner: 'Jharkhand United', venue: 'Municipal Stadium', layout: 'Seated', price: 500, seats: 0, past: true }
+    ];
+
+    function toggleSecret(id, btn) {
+      var el = document.getElementById(id);
+      var icon = btn.querySelector('.material-symbols-outlined');
+      if (el.type === 'password') { el.type = 'text'; icon.textContent = 'visibility_off'; }
+      else { el.type = 'password'; icon.textContent = 'visibility'; }
+    }
+
+    function setUnlocked(state, msg) {
+      isUnlocked = state;
+      var pill = document.getElementById('sessionPill');
+      var lockBtn = document.getElementById('toggleLockBtn');
+      var workspace = document.getElementById('adminWorkspace');
+      if (isUnlocked) {
+        pill.className = 'inline-flex items-center gap-gutter-xs bg-light-tertiary text-light-on-tertiary px-gutter-sm py-gutter-xs rounded-full font-body text-label-md';
+        pill.innerHTML = '<span class="material-symbols-outlined text-label-md" aria-hidden="true">verified_user</span> Admin Unlocked';
+        lockBtn.innerHTML = '<span class="material-symbols-outlined text-title-md" aria-hidden="true">lock</span><span>Lock Session</span>';
+        workspace.classList.remove('opacity-50', 'pointer-events-none');
+      } else {
+        pill.className = 'inline-flex items-center gap-gutter-xs bg-light-error-container text-light-on-error-container px-gutter-sm py-gutter-xs rounded-full font-body text-label-md';
+        pill.innerHTML = '<span class="material-symbols-outlined text-label-md" aria-hidden="true">lock</span> Admin Locked';
+        lockBtn.innerHTML = '<span class="material-symbols-outlined text-title-md" aria-hidden="true">lock_open</span><span>Unlock with Code</span>';
+        workspace.classList.add('opacity-50', 'pointer-events-none');
+      }
+      if (msg) {
+        var fb = document.getElementById('authFeedback');
+        fb.hidden = false;
+        fb.textContent = msg;
+        fb.className = state
+          ? 'p-gutter-sm rounded text-body-md font-semibold bg-light-tertiary text-light-on-tertiary'
+          : 'p-gutter-sm rounded text-body-md font-semibold bg-light-error-container text-light-on-error-container';
+      }
+    }
+
+    document.getElementById('toggleLockBtn').addEventListener('click', function () {
+      setUnlocked(!isUnlocked, isUnlocked ? 'Session locked. Enter secret admin code to manage events.' : 'Admin session unlocked.');
+    });
+
+    document.getElementById('adminTabSignin').addEventListener('click', function () {
+      document.getElementById('adminSigninForm').hidden = false;
+      document.getElementById('adminSignupForm').hidden = true;
+      this.className = 'py-gutter-xs rounded bg-card-white text-light-primary font-body text-label-lg shadow-sm';
+      document.getElementById('adminTabSignup').className = 'py-gutter-xs rounded text-light-on-surface-variant hover:text-light-on-surface font-body text-label-lg';
+    });
+
+    document.getElementById('adminTabSignup').addEventListener('click', function () {
+      document.getElementById('adminSigninForm').hidden = true;
+      document.getElementById('adminSignupForm').hidden = false;
+      this.className = 'py-gutter-xs rounded bg-card-white text-light-primary font-body text-label-lg shadow-sm';
+      document.getElementById('adminTabSignin').className = 'py-gutter-xs rounded text-light-on-surface-variant hover:text-light-on-surface font-body text-label-lg';
+    });
+
+    document.getElementById('adminSigninForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var code = document.getElementById('adminSigninSecret').value.trim();
+      if (code === SECRET_CODE) { setUnlocked(true, 'Verified secret code. Admin controls unlocked.'); }
+      else { setUnlocked(false, 'Invalid secret code. Only authorised admins can unlock.'); }
+    });
+
+    document.getElementById('adminSignupForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var code = document.getElementById('adminSignupSecret').value.trim();
+      if (code === SECRET_CODE) { setUnlocked(true, 'Admin account created & verified.'); }
+      else { setUnlocked(false, 'Invalid secret code. Registration denied.'); }
+    });
+
+    function renderTable() {
+      var tbody = document.getElementById('adminEventsBody');
+      var q = (document.getElementById('adminSearch') ? document.getElementById('adminSearch').value : '').trim().toLowerCase();
+      tbody.innerHTML = '';
+      var totalSeats = 0;
+      var closedCount = 0;
+
+      eventsData.forEach(function (ev, idx) {
+        totalSeats += ev.seats;
+        if (ev.seats === 0 || ev.past) closedCount++;
+        if (q && (ev.code + ' ' + ev.title + ' ' + ev.headliner + ' ' + ev.venue).toLowerCase().indexOf(q) === -1) return;
+
+        var tr = document.createElement('tr');
+        if (editingIndex === idx) {
+          tr.innerHTML =
+            '<td class="py-gutter-sm px-gutter-md"><input id="editTitle-' + idx + '" type="text" value="' + ev.title + '" class="w-full rounded border border-light-outline-variant px-gutter-sm py-gutter-xs text-body-md"><input id="editHead-' + idx + '" type="text" value="' + ev.headliner + '" class="mt-gutter-xs w-full rounded border border-light-outline-variant px-gutter-sm py-gutter-xs text-label-md"></td>' +
+            '<td class="py-gutter-sm px-gutter-md"><input id="editVenue-' + idx + '" type="text" value="' + ev.venue + '" class="w-full rounded border border-light-outline-variant px-gutter-sm py-gutter-xs text-body-md"></td>' +
+            '<td class="py-gutter-sm px-gutter-md"><input id="editPrice-' + idx + '" type="number" value="' + ev.price + '" class="w-20 rounded border border-light-outline-variant px-gutter-sm py-gutter-xs text-body-md tabular-nums"></td>' +
+            '<td class="py-gutter-sm px-gutter-md font-semibold tabular-nums">' + ev.seats + '</td>' +
+            '<td class="py-gutter-sm px-gutter-md"><div class="flex items-center gap-gutter-xs"><button type="button" onclick="saveEdit(' + idx + ')" class="bg-light-tertiary text-light-on-tertiary px-gutter-sm py-gutter-xs rounded text-label-md">Save</button><button type="button" onclick="cancelEdit()" class="bg-neutral-canvas text-light-on-surface px-gutter-sm py-gutter-xs rounded text-label-md">Cancel</button></div></td>';
+        } else {
+          var badge = ev.past
+            ? '<span class="bg-warning-container text-on-warning-container px-gutter-sm py-gutter-xs rounded-full text-label-md">Started</span>'
+            : (ev.seats === 0
+              ? '<span class="bg-light-error-container text-light-on-error-container px-gutter-sm py-gutter-xs rounded-full text-label-md">Sold Out</span>'
+              : '<span class="bg-light-tertiary text-light-on-tertiary px-gutter-sm py-gutter-xs rounded-full text-label-md">Available</span>');
+
+          tr.innerHTML =
+            '<td class="py-gutter-md px-gutter-md"><div class="flex items-center gap-gutter-xs mb-gutter-xs"><span class="font-mono text-mono-md text-light-primary">' + ev.code + '</span>' + badge + '</div><p class="font-semibold text-light-on-surface">' + ev.title + '</p><p class="text-label-md text-light-on-surface-variant">' + ev.headliner + '</p></td>' +
+            '<td class="py-gutter-md px-gutter-md"><p class="text-light-on-surface">' + ev.venue + '</p><p class="text-label-md text-light-on-surface-variant">' + ev.layout + '</p></td>' +
+            '<td class="py-gutter-md px-gutter-md font-semibold text-light-on-surface tabular-nums">₹' + ev.price.toLocaleString('en-IN') + '</td>' +
+            '<td class="py-gutter-md px-gutter-md"><div class="flex flex-wrap items-center gap-gutter-xs"><span class="font-semibold text-light-on-surface tabular-nums mr-gutter-xs">' + ev.seats + '</span><button type="button" onclick="addSeats(' + idx + ', 10)" class="bg-light-surface-container-low hover:bg-light-primary text-light-primary hover:text-light-on-primary px-gutter-xs py-gutter-xs rounded text-label-md transition-colors">+10</button><button type="button" onclick="addSeats(' + idx + ', 25)" class="bg-light-surface-container-low hover:bg-light-primary text-light-primary hover:text-light-on-primary px-gutter-xs py-gutter-xs rounded text-label-md transition-colors">+25</button></div></td>' +
+            '<td class="py-gutter-md px-gutter-md"><div class="flex items-center gap-gutter-xs"><button type="button" onclick="startEdit(' + idx + ')" class="bg-neutral-canvas hover:bg-light-surface-container-low text-light-on-surface px-gutter-sm py-gutter-xs rounded text-label-md border border-light-outline-variant">Edit</button><button type="button" onclick="deleteEvent(' + idx + ')" class="bg-light-error-container hover:bg-light-error text-light-on-error-container hover:text-light-on-error px-gutter-sm py-gutter-xs rounded text-label-md transition-colors">Delete</button></div></td>';
+        }
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('metricEvents').textContent = eventsData.length;
+      document.getElementById('metricSeats').textContent = totalSeats;
+      document.getElementById('metricClosed').textContent = closedCount;
+    }
+
+    document.getElementById('adminSearch').addEventListener('input', renderTable);
+
+    function addSeats(idx, count) {
+      eventsData[idx].seats += count;
+      eventsData[idx].past = false;
+      renderTable();
+    }
+    function startEdit(idx) { editingIndex = idx; renderTable(); }
+    function cancelEdit() { editingIndex = -1; renderTable(); }
+    function saveEdit(idx) {
+      eventsData[idx].title = document.getElementById('editTitle-' + idx).value;
+      eventsData[idx].headliner = document.getElementById('editHead-' + idx).value;
+      eventsData[idx].venue = document.getElementById('editVenue-' + idx).value;
+      eventsData[idx].price = parseInt(document.getElementById('editPrice-' + idx).value, 10) || 0;
+      editingIndex = -1;
+      renderTable();
+    }
+    function deleteEvent(idx) {
+      eventsData.splice(idx, 1);
+      editingIndex = -1;
+      renderTable();
+    }
+
+    document.getElementById('addEventForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      eventsData.unshift({
+        code: document.getElementById('newCode').value.trim() || 'SP-105',
+        title: document.getElementById('newTitle').value.trim(),
+        headliner: document.getElementById('newHeadliner').value.trim(),
+        venue: document.getElementById('newVenue').value.trim(),
+        layout: document.getElementById('newLayout').value,
+        price: parseInt(document.getElementById('newPrice').value, 10) || 0,
+        seats: parseInt(document.getElementById('newSeats').value, 10) || 0,
+        past: false
+      });
+      this.reset();
+      renderTable();
+    });
+
+    renderTable();
+  </script>
+
+
+</body></html>

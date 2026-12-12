@@ -1,0 +1,521 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stage Pass — Book Tickets</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'header-bg': '#1F2533',
+        'on-header': '#FFFFFF',
+        'subnav-bg': '#2B3148',
+        'on-subnav': '#E2E8F0',
+        'footer-bg': '#2B3148',
+        'on-footer': '#CBD5E1',
+        'neutral-canvas': '#F5F5F7',
+        'card-white': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#B10046',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D91B5C',
+        'light-on-primary-container': '#FFF3F3',
+        'light-secondary': '#A33852',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD7D97',
+        'light-on-secondary-container': '#751230',
+        'light-tertiary': '#006634',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#008244',
+        'light-on-tertiary-container': '#DCFFE0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F7',
+        'light-on-background': '#27171A',
+        'light-surface': '#FFF8F7',
+        'light-surface-dim': '#F0D3D6',
+        'light-surface-bright': '#FFF8F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0F1',
+        'light-surface-container': '#FFE9EA',
+        'light-surface-container-high': '#FFE1E4',
+        'light-surface-container-highest': '#F9DBDE',
+        'light-on-surface': '#27171A',
+        'light-surface-variant': '#FFD9DE',
+        'light-on-surface-variant': '#5B4044',
+        'light-outline': '#8F6F73',
+        'light-outline-variant': '#E3BDC2',
+        'light-inverse-surface': '#3E2C2E',
+        'light-inverse-on-surface': '#FFECEE',
+        'light-inverse-primary': '#FFB2BE',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#FFB2BE',
+        'dark-on-primary': '#660026',
+        'dark-primary-container': '#D91B5C',
+        'dark-on-primary-container': '#FFF3F3',
+        'dark-secondary': '#FFB2BE',
+        'dark-on-secondary': '#650326',
+        'dark-secondary-container': '#841F3B',
+        'dark-on-secondary-container': '#FF97A9',
+        'dark-tertiary': '#73DC93',
+        'dark-on-tertiary': '#00391A',
+        'dark-tertiary-container': '#008244',
+        'dark-on-tertiary-container': '#DCFFE0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1E0F12',
+        'dark-on-background': '#F9DBDE',
+        'dark-surface': '#1E0F12',
+        'dark-surface-dim': '#1E0F12',
+        'dark-surface-bright': '#473437',
+        'dark-surface-container-lowest': '#180A0D',
+        'dark-surface-container-low': '#27171A',
+        'dark-surface-container': '#2C1B1E',
+        'dark-surface-container-high': '#372528',
+        'dark-surface-container-highest': '#423033',
+        'dark-on-surface': '#F9DBDE',
+        'dark-surface-variant': '#5B4044',
+        'dark-on-surface-variant': '#E3BDC2',
+        'dark-outline': '#AA888D',
+        'dark-outline-variant': '#5B4044',
+        'dark-inverse-surface': '#F9DBDE',
+        'dark-inverse-on-surface': '#3E2C2E',
+        'dark-inverse-primary': '#BC004C',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-neutral-canvas text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Contextual Task-Flow Header -->
+    <header class="bg-header-bg text-on-header sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <a href="../events/EventsCatalog.html" class="inline-flex items-center gap-gutter-xs text-on-subnav hover:text-on-header px-gutter-sm py-gutter-xs rounded bg-subnav-bg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+            <span class="font-body text-label-lg">Events</span>
+          </a>
+          <div>
+            <div class="flex items-center gap-gutter-sm">
+              <h1 id="headerEventTitle" class="font-headline text-headline-sm text-on-header">Laugh Riot: Stand-up Night</h1>
+              <span id="headerEventCode" class="font-mono text-mono-md bg-light-primary text-light-on-primary px-gutter-sm py-gutter-xs rounded-sm">SP-100</span>
+            </div>
+            <p id="headerEventMeta" class="font-body text-label-md text-on-subnav">Arjun Mehta • Old Town Theatre • Sat, 19 Dec • 7:30 PM</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm bg-subnav-bg p-gutter-xs rounded">
+          <button type="button" id="modeSeatedBtn" class="px-gutter-md py-gutter-xs rounded font-body text-label-md bg-light-primary text-light-on-primary transition-colors">Seated (SP-100)</button>
+          <button type="button" id="modeStandingBtn" class="px-gutter-md py-gutter-xs rounded font-body text-label-md text-on-subnav hover:text-on-header transition-colors">Standing (MB-201)</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- Left Column: Interactive Seat Map or Standing Section -->
+        <section class="lg:col-span-8 flex flex-col gap-gutter-lg">
+
+          <!-- Seated Layout Panel (SP-100) -->
+          <div id="seatedPanel" class="bg-card-white rounded-md border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-lg">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div>
+                <h2 class="font-headline text-headline-md text-light-on-surface">Select Your Seats</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant">Old Town Theatre • 41 seats remaining • Seats lock atomically on confirm</p>
+              </div>
+              <div class="flex items-center gap-gutter-md text-label-md">
+                <span class="inline-flex items-center gap-gutter-xs"><span class="w-4 h-4 rounded-sm border border-light-tertiary bg-card-white inline-block"></span> Available</span>
+                <span class="inline-flex items-center gap-gutter-xs"><span class="w-4 h-4 rounded-sm bg-light-primary inline-block"></span> Selected</span>
+                <span class="inline-flex items-center gap-gutter-xs"><span class="w-4 h-4 rounded-sm bg-light-surface-dim inline-block"></span> Taken</span>
+              </div>
+            </div>
+
+            <!-- Stage Indicator -->
+            <div class="bg-subnav-bg text-on-header text-center py-gutter-sm rounded font-body text-label-lg tracking-wide">
+              MAIN STAGE — ALL EYES HERE
+            </div>
+
+            <!-- Seat Grid -->
+            <div id="seatGrid" class="flex flex-col gap-gutter-sm items-center py-gutter-md overflow-x-auto">
+              <!-- Rows injected by inline script -->
+            </div>
+
+            <!-- View From Your Seat Preview -->
+            <div class="bg-neutral-canvas rounded-md border border-light-outline-variant p-gutter-md grid grid-cols-1 sm:grid-cols-5 gap-gutter-md items-center">
+              <div class="sm:col-span-2 rounded overflow-hidden h-36">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAT69VGjzmBcPKjZY_TVHD5Dj5UigHyCk6jQ8N1Pf0YCgq0tAThI36jkPneefeBliFW_sXUiOLnadOE4D12gjUYSc21_1xSIBv226V3741Fu0QQ9HHiWHuKS6GdRGVyIdggcIbBrTAGF9tuzPHVRi7PEfyLipwY0Gk_-3KTcjZowZAX9DtTTquuE9-sT72cQr9clH0r-VVtVhUmMpZBszne0joIHaqufZEehS0MPALUXfmvcJDEzk-0h0Ep" alt="View from Row C centre seat looking at the comedy stage" class="w-full h-full object-cover">
+              </div>
+              <div class="sm:col-span-3 flex flex-col gap-gutter-xs">
+                <div class="flex items-center gap-gutter-xs text-light-primary">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+                  <span class="font-body text-label-lg">View From Your Seat</span>
+                </div>
+                <h3 id="seatPreviewLabel" class="font-body text-title-md text-light-on-surface">Row C — Centre Auditorium Sightline</h3>
+                <p class="font-body text-body-md text-light-on-surface-variant">Unobstructed direct line of sight to the mic stand. Ideal acoustics for stand-up comedy and theatre.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Standing Layout Panel (MB-201) -->
+          <div id="standingPanel" hidden class="bg-card-white rounded-md border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-lg">
+            <div>
+              <h2 class="font-headline text-headline-md text-light-on-surface">Choose Standing Section</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant">Riverside Lawn • 120 passes available • Open-air standing concert</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <button type="button" data-zone="General Lawn" data-price="1200" class="standing-zone text-left p-gutter-lg rounded-md border-2 border-light-primary bg-light-surface-container-low flex flex-col gap-gutter-xs transition-colors">
+                <div class="flex items-center justify-between">
+                  <span class="font-body text-title-md text-light-on-surface">General Lawn Standing</span>
+                  <span class="font-body text-label-md bg-light-tertiary text-light-on-tertiary px-gutter-sm py-gutter-xs rounded-full">92 left</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant">Open-air lawn access with clear stage acoustics and food stalls nearby.</p>
+                <span class="font-body text-title-lg text-light-primary tabular-nums mt-gutter-xs">₹1,200 / pass</span>
+              </button>
+
+              <button type="button" data-zone="Fan Pit Front" data-price="1800" class="standing-zone text-left p-gutter-lg rounded-md border border-light-outline-variant bg-card-white hover:border-light-primary flex flex-col gap-gutter-xs transition-colors">
+                <div class="flex items-center justify-between">
+                  <span class="font-body text-title-md text-light-on-surface">Fan Pit Front Row</span>
+                  <span class="font-body text-label-md bg-warning-container text-on-warning-container px-gutter-sm py-gutter-xs rounded-full">28 left</span>
+                </div>
+                <p class="font-body text-body-md text-light-on-surface-variant">Directly in front of the stage barrier with dedicated entry lane.</p>
+                <span class="font-body text-title-lg text-light-primary tabular-nums mt-gutter-xs">₹1,800 / pass</span>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between bg-neutral-canvas p-gutter-md rounded border border-light-outline-variant">
+              <div>
+                <span class="font-body text-title-md text-light-on-surface">Number of Passes</span>
+                <p class="font-body text-body-md text-light-on-surface-variant">Maximum 6 passes per booking</p>
+              </div>
+              <div class="flex items-center gap-gutter-md">
+                <button type="button" id="decStanding" class="w-9 h-9 rounded border border-light-outline-variant bg-card-white font-body text-title-lg text-light-on-surface hover:bg-light-surface-container-low">-</button>
+                <span id="standingQty" class="font-body text-title-lg text-light-on-surface tabular-nums w-6 text-center">2</span>
+                <button type="button" id="incStanding" class="w-9 h-9 rounded border border-light-outline-variant bg-card-white font-body text-title-lg text-light-on-surface hover:bg-light-surface-container-low">+</button>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- Right Column: Sticky Booking Summary & Simulated Checkout -->
+        <aside class="lg:col-span-4 bg-card-white rounded-md border border-light-outline-variant shadow-sm p-gutter-lg flex flex-col gap-gutter-md sticky top-24">
+          <div class="flex items-center justify-between border-b border-light-outline-variant pb-gutter-md">
+            <h2 class="font-headline text-headline-sm text-light-on-surface">Booking Summary</h2>
+            <span id="summaryCode" class="font-mono text-mono-md text-light-primary">SP-100</span>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm text-body-md">
+            <div class="flex items-center justify-between">
+              <span class="text-light-on-surface-variant">Event</span>
+              <span id="summaryTitle" class="font-semibold text-light-on-surface text-right">Laugh Riot: Stand-up Night</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-light-on-surface-variant">Venue</span>
+              <span id="summaryVenue" class="text-light-on-surface">Old Town Theatre</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-light-on-surface-variant">Selection</span>
+              <span id="summarySelection" class="font-mono text-mono-md text-light-primary">C4, C5</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-light-on-surface-variant">Ticket Price × Qty</span>
+              <span id="summaryCalc" class="text-light-on-surface tabular-nums">₹450 × 2</span>
+            </div>
+          </div>
+
+          <div class="border-t border-light-outline-variant pt-gutter-md flex items-center justify-between">
+            <span class="font-body text-title-md text-light-on-surface">Total Payable</span>
+            <span id="summaryTotal" class="font-headline text-headline-md text-light-primary tabular-nums">₹900</span>
+          </div>
+
+          <div class="bg-neutral-canvas p-gutter-sm rounded border border-light-outline-variant flex items-start gap-gutter-sm">
+            <span class="material-symbols-outlined text-light-tertiary text-title-md shrink-0" aria-hidden="true">verified_user</span>
+            <p class="font-body text-label-md text-light-on-surface-variant">Payment is simulated. Booking records total as ticket price × tickets. No real money moves.</p>
+          </div>
+
+          <button type="button" id="confirmBookingBtn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-primary hover:bg-light-primary-container text-light-on-primary px-gutter-lg py-gutter-sm rounded font-body transition-colors">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">confirmation_number</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Confirm Booking (₹900)</span>
+          </button>
+
+          <!-- Instant Confirmation Banner -->
+          <div id="bookingConfirmedBox" hidden class="bg-light-tertiary text-light-on-tertiary p-gutter-md rounded-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+              <span class="font-body text-label-lg">Booking Confirmed!</span>
+            </div>
+            <p class="font-body text-body-md">Pass ID <span class="font-mono">TKT-8842</span> is ready in your dashboard.</p>
+            <a href="../dashboard/MyBookingsDashboard.html" class="inline-flex items-center justify-center bg-card-white text-light-tertiary px-gutter-md py-gutter-xs rounded font-body text-label-lg">View Digital Ticket ›</a>
+          </div>
+        </aside>
+
+      </div>
+    </main>
+
+    <!-- Persistent Footer -->
+    <footer class="bg-footer-bg text-on-footer mt-auto">
+      <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-xl">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-xl pb-gutter-xl border-b border-on-subnav/20">
+          <div class="md:col-span-1 flex flex-col gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">confirmation_number</span>
+              </span>
+              <span class="font-headline text-headline-sm text-on-header">Stage Pass</span>
+            </div>
+            <p class="font-body text-body-md text-on-footer">Your next night out, one tap away.</p>
+            <p class="font-body text-label-md text-on-subnav">Stage Pass Pvt. Ltd. (demo entity)</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-body text-label-lg text-on-header mb-gutter-xs">Contact &amp; Venue Office</h3>
+            <p class="font-body text-body-md">Email: hello@stagepass.example</p>
+            <p class="font-body text-body-md">Support: support@stagepass.example</p>
+            <p class="font-body text-body-md tabular-nums">Phone: +91 00000 00000</p>
+            <p class="font-body text-body-md">12 Market Road, Chakradharpur, Jharkhand, India</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-body text-label-lg text-on-header mb-gutter-xs">Explore</h3>
+            <a href="../home/StagePassHome.html" class="font-body text-body-md hover:text-on-header">About us</a>
+            <a href="../events/EventsCatalog.html" class="font-body text-body-md hover:text-on-header">Events</a>
+            <a href="../booking/BookingCheckout.html" class="font-body text-body-md hover:text-on-header">How booking works</a>
+            <a href="../privacy/PrivacyPolicy.html" class="font-body text-body-md hover:text-on-header">Terms</a>
+            <a href="../privacy/PrivacyPolicy.html" class="font-body text-body-md hover:text-on-header">Privacy</a>
+            <a href="../dashboard/MyBookingsDashboard.html" class="font-body text-body-md hover:text-on-header">Organisers</a>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-body text-label-lg text-on-header mb-gutter-xs">Connect</h3>
+            <div class="flex flex-wrap gap-gutter-md">
+              <a href="#instagram" class="font-body text-body-md hover:text-on-header">Instagram</a>
+              <a href="#x" class="font-body text-body-md hover:text-on-header">X</a>
+              <a href="#linkedin" class="font-body text-body-md hover:text-on-header">LinkedIn</a>
+            </div>
+            <p class="font-body text-label-md text-on-subnav mt-gutter-sm">Simulated ticketing demo. No real money moves.</p>
+          </div>
+        </div>
+
+        <div class="pt-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-sm">
+          <p class="font-body text-label-md text-on-footer">© 2026 Stage Pass. All rights reserved.</p>
+          <p class="font-body text-label-md text-on-footer">Fair cancellation available before showtime.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var mode = 'seated';
+      var selectedSeats = ['C4', 'C5'];
+      var takenSeats = ['A3', 'A4', 'B2', 'B6', 'C1', 'D4', 'D5'];
+      var standingZone = 'General Lawn';
+      var standingPrice = 1200;
+      var standingQty = 2;
+
+      var seatGrid = document.getElementById('seatGrid');
+      var rows = ['A', 'B', 'C', 'D', 'E'];
+
+      function renderSeats() {
+        seatGrid.innerHTML = '';
+        rows.forEach(function (r) {
+          var rowEl = document.createElement('div');
+          rowEl.className = 'flex items-center gap-gutter-sm';
+          var label = document.createElement('span');
+          label.className = 'font-mono text-mono-md text-light-on-surface-variant w-6';
+          label.textContent = r;
+          rowEl.appendChild(label);
+
+          for (var i = 1; i <= 8; i++) {
+            var id = r + i;
+            var isTaken = takenSeats.indexOf(id) !== -1;
+            var isSel = selectedSeats.indexOf(id) !== -1;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = id;
+            btn.disabled = isTaken;
+            if (isTaken) {
+              btn.className = 'w-9 h-9 rounded-sm bg-light-surface-dim text-light-on-surface-variant font-mono text-label-md cursor-not-allowed';
+            } else if (isSel) {
+              btn.className = 'w-9 h-9 rounded-sm bg-light-primary text-light-on-primary font-mono text-label-md transition-colors';
+            } else {
+              btn.className = 'w-9 h-9 rounded-sm border border-light-tertiary bg-card-white text-light-tertiary hover:bg-light-surface-container-low font-mono text-label-md transition-colors';
+            }
+            (function (seatId, rowLetter) {
+              btn.addEventListener('click', function () {
+                var idx = selectedSeats.indexOf(seatId);
+                if (idx !== -1) {
+                  selectedSeats.splice(idx, 1);
+                } else {
+                  selectedSeats.push(seatId);
+                }
+                document.getElementById('seatPreviewLabel').textContent = 'Row ' + rowLetter + ' — Sightline Preview';
+                renderSeats();
+                updateSummary();
+              });
+            })(id, r);
+            rowEl.appendChild(btn);
+          }
+          seatGrid.appendChild(rowEl);
+        });
+      }
+
+      function updateSummary() {
+        var confirmBtnText = document.querySelector('#confirmBookingBtn span[data-design-text-token]');
+        if (mode === 'seated') {
+          var qty = selectedSeats.length;
+          var total = qty * 450;
+          document.getElementById('headerEventTitle').textContent = 'Laugh Riot: Stand-up Night';
+          document.getElementById('headerEventCode').textContent = 'SP-100';
+          document.getElementById('headerEventMeta').textContent = 'Arjun Mehta • Old Town Theatre • Sat, 19 Dec • 7:30 PM';
+          document.getElementById('summaryCode').textContent = 'SP-100';
+          document.getElementById('summaryTitle').textContent = 'Laugh Riot: Stand-up Night';
+          document.getElementById('summaryVenue').textContent = 'Old Town Theatre';
+          document.getElementById('summarySelection').textContent = qty ? selectedSeats.join(', ') : 'None';
+          document.getElementById('summaryCalc').textContent = '₹450 × ' + qty;
+          document.getElementById('summaryTotal').textContent = '₹' + total.toLocaleString('en-IN');
+          confirmBtnText.textContent = 'Confirm Booking (₹' + total.toLocaleString('en-IN') + ')';
+        } else {
+          var totalS = standingQty * standingPrice;
+          document.getElementById('headerEventTitle').textContent = 'Monsoon Beats Live';
+          document.getElementById('headerEventCode').textContent = 'MB-201';
+          document.getElementById('headerEventMeta').textContent = 'The Ragas • Riverside Lawn • Sun, 20 Dec • 6:30 PM';
+          document.getElementById('summaryCode').textContent = 'MB-201';
+          document.getElementById('summaryTitle').textContent = 'Monsoon Beats Live';
+          document.getElementById('summaryVenue').textContent = 'Riverside Lawn';
+          document.getElementById('summarySelection').textContent = standingZone + ' (' + standingQty + ')';
+          document.getElementById('summaryCalc').textContent = '₹' + standingPrice.toLocaleString('en-IN') + ' × ' + standingQty;
+          document.getElementById('summaryTotal').textContent = '₹' + totalS.toLocaleString('en-IN');
+          confirmBtnText.textContent = 'Confirm Booking (₹' + totalS.toLocaleString('en-IN') + ')';
+        }
+      }
+
+      document.getElementById('modeSeatedBtn').addEventListener('click', function () {
+        mode = 'seated';
+        document.getElementById('seatedPanel').hidden = false;
+        document.getElementById('standingPanel').hidden = true;
+        this.className = 'px-gutter-md py-gutter-xs rounded font-body text-label-md bg-light-primary text-light-on-primary transition-colors';
+        document.getElementById('modeStandingBtn').className = 'px-gutter-md py-gutter-xs rounded font-body text-label-md text-on-subnav hover:text-on-header transition-colors';
+        updateSummary();
+      });
+
+      document.getElementById('modeStandingBtn').addEventListener('click', function () {
+        mode = 'standing';
+        document.getElementById('seatedPanel').hidden = true;
+        document.getElementById('standingPanel').hidden = false;
+        this.className = 'px-gutter-md py-gutter-xs rounded font-body text-label-md bg-light-primary text-light-on-primary transition-colors';
+        document.getElementById('modeSeatedBtn').className = 'px-gutter-md py-gutter-xs rounded font-body text-label-md text-on-subnav hover:text-on-header transition-colors';
+        updateSummary();
+      });
+
+      document.querySelectorAll('.standing-zone').forEach(function (z) {
+        z.addEventListener('click', function () {
+          standingZone = z.getAttribute('data-zone');
+          standingPrice = parseInt(z.getAttribute('data-price'), 10);
+          document.querySelectorAll('.standing-zone').forEach(function (el) {
+            el.className = 'standing-zone text-left p-gutter-lg rounded-md border border-light-outline-variant bg-card-white hover:border-light-primary flex flex-col gap-gutter-xs transition-colors';
+          });
+          z.className = 'standing-zone text-left p-gutter-lg rounded-md border-2 border-light-primary bg-light-surface-container-low flex flex-col gap-gutter-xs transition-colors';
+          updateSummary();
+        });
+      });
+
+      document.getElementById('decStanding').addEventListener('click', function () {
+        if (standingQty > 1) { standingQty--; document.getElementById('standingQty').textContent = standingQty; updateSummary(); }
+      });
+      document.getElementById('incStanding').addEventListener('click', function () {
+        if (standingQty < 6) { standingQty++; document.getElementById('standingQty').textContent = standingQty; updateSummary(); }
+      });
+
+      document.getElementById('confirmBookingBtn').addEventListener('click', function () {
+        document.getElementById('bookingConfirmedBox').hidden = false;
+      });
+
+      renderSeats();
+      updateSummary();
+    })();
+  </script>
+
+
+</body></html>

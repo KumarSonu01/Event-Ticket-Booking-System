@@ -1,0 +1,496 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stage Pass — Events</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'header-bg': '#1F2533',
+        'on-header': '#FFFFFF',
+        'subnav-bg': '#2B3148',
+        'on-subnav': '#E2E8F0',
+        'footer-bg': '#2B3148',
+        'on-footer': '#CBD5E1',
+        'neutral-canvas': '#F5F5F7',
+        'card-white': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#B10046',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D91B5C',
+        'light-on-primary-container': '#FFF3F3',
+        'light-secondary': '#A33852',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD7D97',
+        'light-on-secondary-container': '#751230',
+        'light-tertiary': '#006634',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#008244',
+        'light-on-tertiary-container': '#DCFFE0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F7',
+        'light-on-background': '#27171A',
+        'light-surface': '#FFF8F7',
+        'light-surface-dim': '#F0D3D6',
+        'light-surface-bright': '#FFF8F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0F1',
+        'light-surface-container': '#FFE9EA',
+        'light-surface-container-high': '#FFE1E4',
+        'light-surface-container-highest': '#F9DBDE',
+        'light-on-surface': '#27171A',
+        'light-surface-variant': '#FFD9DE',
+        'light-on-surface-variant': '#5B4044',
+        'light-outline': '#8F6F73',
+        'light-outline-variant': '#E3BDC2',
+        'light-inverse-surface': '#3E2C2E',
+        'light-inverse-on-surface': '#FFECEE',
+        'light-inverse-primary': '#FFB2BE',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#FFB2BE',
+        'dark-on-primary': '#660026',
+        'dark-primary-container': '#D91B5C',
+        'dark-on-primary-container': '#FFF3F3',
+        'dark-secondary': '#FFB2BE',
+        'dark-on-secondary': '#650326',
+        'dark-secondary-container': '#841F3B',
+        'dark-on-secondary-container': '#FF97A9',
+        'dark-tertiary': '#73DC93',
+        'dark-on-tertiary': '#00391A',
+        'dark-tertiary-container': '#008244',
+        'dark-on-tertiary-container': '#DCFFE0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1E0F12',
+        'dark-on-background': '#F9DBDE',
+        'dark-surface': '#1E0F12',
+        'dark-surface-dim': '#1E0F12',
+        'dark-surface-bright': '#473437',
+        'dark-surface-container-lowest': '#180A0D',
+        'dark-surface-container-low': '#27171A',
+        'dark-surface-container': '#2C1B1E',
+        'dark-surface-container-high': '#372528',
+        'dark-surface-container-highest': '#423033',
+        'dark-on-surface': '#F9DBDE',
+        'dark-surface-variant': '#5B4044',
+        'dark-on-surface-variant': '#E3BDC2',
+        'dark-outline': '#AA888D',
+        'dark-outline-variant': '#5B4044',
+        'dark-inverse-surface': '#F9DBDE',
+        'dark-inverse-on-surface': '#3E2C2E',
+        'dark-inverse-primary': '#BC004C',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-neutral-canvas text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Primary Header (Verbatim Shell) -->
+    <header class="bg-header-bg text-on-header sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-lg flex-1 min-w-0">
+          <a href="../home/StagePassHome.html" class="flex items-center gap-gutter-sm shrink-0">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary text-light-on-primary">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">confirmation_number</span>
+            </span>
+            <span class="font-headline text-headline-md text-on-header">Stage Pass</span>
+          </a>
+
+          <div class="hidden md:flex items-center flex-1 max-w-xl relative">
+            <span class="material-symbols-outlined absolute left-gutter-md text-light-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">search</span>
+            <input id="eventSearch" type="search" placeholder="Search for concerts, comedy, theatre, sports or event codes (SP-100)..." class="w-full rounded bg-card-white text-light-on-surface placeholder:text-light-on-surface-variant pl-10 pr-gutter-md py-gutter-sm text-body-md border-0 focus:ring-2 focus:ring-light-primary">
+          </div>
+        </div>
+
+        <nav aria-label="Account and City" class="flex items-center gap-gutter-md shrink-0">
+          <div class="hidden sm:flex items-center gap-gutter-xs text-body-md text-on-subnav px-gutter-sm py-gutter-xs rounded hover:bg-subnav-bg cursor-pointer">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">location_on</span>
+            <span>Chakradharpur</span>
+          </div>
+          <a href="../dashboard/MyBookingsDashboard.html" class="text-label-lg text-on-subnav hover:text-on-header px-gutter-sm py-gutter-xs transition-colors">My Bookings</a>
+          <a href="../profile/ProfileSettings.html" class="text-label-lg text-on-subnav hover:text-on-header px-gutter-sm py-gutter-xs transition-colors">Profile</a>
+          <a href="../auth/SignInSignUp.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center bg-light-primary hover:bg-light-primary-container text-light-on-primary px-gutter-md py-gutter-xs rounded font-body transition-colors duration-state-change">
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Sign In</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Secondary Category Navigation -->
+      <div class="bg-subnav-bg text-on-subnav">
+        <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-md overflow-x-auto">
+          <nav aria-label="Event Categories" class="flex items-center gap-gutter-lg shrink-0">
+            <a href="../home/StagePassHome.html" class="text-body-md text-on-subnav hover:text-on-header pb-gutter-xs transition-colors">Home</a>
+            <a href="../events/EventsCatalog.html" class="text-label-lg text-on-header border-b-2 border-light-primary pb-gutter-xs">All Events</a>
+            <a href="../events/EventsCatalog.html?cat=music-comedy" class="text-body-md text-on-subnav hover:text-on-header pb-gutter-xs transition-colors">Live Music &amp; Comedy</a>
+            <a href="../events/EventsCatalog.html?cat=theatre" class="text-body-md text-on-subnav hover:text-on-header pb-gutter-xs transition-colors">Theatre &amp; Arts</a>
+            <a href="../events/EventsCatalog.html?cat=sports" class="text-body-md text-on-subnav hover:text-on-header pb-gutter-xs transition-colors">Sports</a>
+            <a href="../events/EventsCatalog.html?cat=conferences" class="text-body-md text-on-subnav hover:text-on-header pb-gutter-xs transition-colors">Tech &amp; Business</a>
+            <a href="../events/EventsCatalog.html?cat=festivals" class="text-body-md text-on-subnav hover:text-on-header pb-gutter-xs transition-colors">Festivals</a>
+          </nav>
+          <a href="../privacy/PrivacyPolicy.html" class="text-label-md text-on-subnav hover:text-on-header shrink-0">Privacy &amp; Fair Cancellation</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-lg">
+        <div>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Events in Chakradharpur</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Filter by category, seating format, or availability. Multi-category festivals appear across matching tags.</p>
+        </div>
+        <span id="resultCount" class="font-body text-label-lg text-light-on-surface-variant tabular-nums">Showing 6 events</span>
+      </div>
+
+      <!-- Filter Chips -->
+      <div class="bg-card-white p-gutter-md rounded-md border border-light-outline-variant mb-gutter-xl flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filter by category">
+          <button type="button" data-filter="all" class="filter-btn bg-light-primary text-light-on-primary px-gutter-md py-gutter-xs rounded-full font-body text-label-lg transition-colors">All Events</button>
+          <button type="button" data-filter="music-comedy" class="filter-btn bg-neutral-canvas text-light-on-surface hover:bg-light-surface-container-low px-gutter-md py-gutter-xs rounded-full font-body text-label-lg transition-colors">Music &amp; Comedy</button>
+          <button type="button" data-filter="theatre" class="filter-btn bg-neutral-canvas text-light-on-surface hover:bg-light-surface-container-low px-gutter-md py-gutter-xs rounded-full font-body text-label-lg transition-colors">Theatre &amp; Arts</button>
+          <button type="button" data-filter="sports" class="filter-btn bg-neutral-canvas text-light-on-surface hover:bg-light-surface-container-low px-gutter-md py-gutter-xs rounded-full font-body text-label-lg transition-colors">Sports</button>
+          <button type="button" data-filter="conferences" class="filter-btn bg-neutral-canvas text-light-on-surface hover:bg-light-surface-container-low px-gutter-md py-gutter-xs rounded-full font-body text-label-lg transition-colors">Tech &amp; Business</button>
+          <button type="button" data-filter="festivals" class="filter-btn bg-neutral-canvas text-light-on-surface hover:bg-light-surface-container-low px-gutter-md py-gutter-xs rounded-full font-body text-label-lg transition-colors">Festivals</button>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-body text-label-md text-light-on-surface-variant">Layout:</span>
+          <button type="button" data-layout="all" class="layout-btn text-label-md text-light-primary underline">All</button>
+          <button type="button" data-layout="seated" class="layout-btn text-label-md text-light-on-surface-variant hover:text-light-primary">Seated</button>
+          <button type="button" data-layout="standing" class="layout-btn text-label-md text-light-on-surface-variant hover:text-light-primary">Standing</button>
+        </div>
+      </div>
+
+      <!-- Event Grid -->
+      <div id="eventsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+        <!-- Event 1: SP-100 -->
+        <article data-cats="music-comedy theatre" data-layout="seated" class="event-card bg-card-white rounded-md border border-light-outline-variant shadow-sm overflow-hidden flex flex-col justify-between h-full">
+          <div>
+            <div class="relative h-56 overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAPcD0XM00_UDAD_SplCy63PFau9mM7YZipYdFmZjdZceb_5NdA3oKyCislaNK7AWclhXYAJjgtF7-hRFmH56HPILR9n-cgC6nkKCsNKo7fOMTe55Q3YQrulDzIPMEFFSTuyKvJCS1ufDZKrJ43lZn0ZtYf-qwm0pDJNQvVtmLh98kWBpk79VNfZImQgjGT4FU8ZorKbb8HWqSixoyNywMpYeH4LBSV6r3dtosBYzEXcEgaj7mmErKpvK6ByA" alt="Arjun Mehta stand-up show" class="w-full h-full object-cover">
+              <span class="absolute top-gutter-sm left-gutter-sm bg-light-tertiary text-light-on-tertiary px-gutter-sm py-gutter-xs rounded-full font-body text-label-md">Seated • 41 seats</span>
+              <span class="absolute top-gutter-sm right-gutter-sm font-mono text-mono-md bg-header-bg/90 text-on-header px-gutter-sm py-gutter-xs rounded-sm">SP-100</span>
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap gap-gutter-xs">
+                <span class="font-body text-label-md text-light-primary bg-light-surface-container-low px-gutter-sm py-gutter-xs rounded-full">Stand-up Comedy</span>
+                <span class="font-body text-label-md text-light-on-surface-variant bg-neutral-canvas px-gutter-sm py-gutter-xs rounded-full">Theatre</span>
+              </div>
+              <h2 class="font-body text-title-lg text-light-on-surface mt-gutter-xs">Laugh Riot: Stand-up Night</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant">Headliner: Arjun Mehta</p>
+              <p class="font-body text-body-md text-light-on-surface-variant">Old Town Theatre • Sat, 19 Dec • 7:30 PM</p>
+            </div>
+          </div>
+          <footer class="px-gutter-lg py-gutter-md bg-neutral-canvas border-t border-light-outline-variant flex items-center justify-between">
+            <span class="font-body text-title-md text-light-on-surface tabular-nums">₹450</span>
+            <a href="../booking/BookingCheckout.html" class="inline-flex items-center bg-light-primary hover:bg-light-primary-container text-light-on-primary px-gutter-md py-gutter-xs rounded font-body text-label-lg transition-colors">Select Seats</a>
+          </footer>
+        </article>
+
+        <!-- Event 2: MB-201 -->
+        <article data-cats="music-comedy" data-layout="standing" class="event-card bg-card-white rounded-md border border-light-outline-variant shadow-sm overflow-hidden flex flex-col justify-between h-full">
+          <div>
+            <div class="relative h-56 overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBnh_YmamCtgh-t-PBVO1EGXlVCdtTXRs-mYSArbMQFMquGsmk0arcSp9eJC8NJxxa5Q7voCS5U8D3SiwTl-dt--uFdW4ZSF2DB8nFkl8_zQ9MsEeq5DAPb_3Z-1Kegx8nrAorzVXAnpMZo9qwz4f0MCb4y87vv69RMZz8d4IiZ8RgrvEU0PO5U36i8w5RvZ64Hv8avSXL3WckIungcF6sRSDOWDNpfgr60E_BIvvsQ7IbGX4h5X2vjsJRb" alt="The Ragas performing live" class="w-full h-full object-cover">
+              <span class="absolute top-gutter-sm left-gutter-sm bg-light-tertiary text-light-on-tertiary px-gutter-sm py-gutter-xs rounded-full font-body text-label-md">Standing • 120 passes</span>
+              <span class="absolute top-gutter-sm right-gutter-sm font-mono text-mono-md bg-header-bg/90 text-on-header px-gutter-sm py-gutter-xs rounded-sm">MB-201</span>
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap gap-gutter-xs">
+                <span class="font-body text-label-md text-light-primary bg-light-surface-container-low px-gutter-sm py-gutter-xs rounded-full">Live Concert</span>
+              </div>
+              <h2 class="font-body text-title-lg text-light-on-surface mt-gutter-xs">Monsoon Beats Live</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant">Headliner: The Ragas</p>
+              <p class="font-body text-body-md text-light-on-surface-variant">Riverside Lawn • Sun, 20 Dec • 6:30 PM</p>
+            </div>
+          </div>
+          <footer class="px-gutter-lg py-gutter-md bg-neutral-canvas border-t border-light-outline-variant flex items-center justify-between">
+            <span class="font-body text-title-md text-light-on-surface tabular-nums">₹1,200</span>
+            <a href="../booking/BookingCheckout.html" class="inline-flex items-center bg-light-primary hover:bg-light-primary-container text-light-on-primary px-gutter-md py-gutter-xs rounded font-body text-label-lg transition-colors">Book Standing</a>
+          </footer>
+        </article>
+
+        <!-- Event 3: TC-310 -->
+        <article data-cats="conferences" data-layout="seated" class="event-card bg-card-white rounded-md border border-light-outline-variant shadow-sm overflow-hidden flex flex-col justify-between h-full">
+          <div>
+            <div class="relative h-56 overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAns6fUgTm9O4MIPc9TEd7KJfH7TTVuYvqKMSNCVY3_KLBTxZ8PUdnv6F7esBz0ffs2rr9gdgyQLPjOF-diUb8-vLnNRyyp_JOJ7q2l82mY3d_m1kfSBi8ACsI25ct2SuSIZSwGtpnByh10H1PyaCfAkrxRZpZoh-dxUeyGQDIvl6PkJORN1U-L3CumaylBg83JEsnEeefKHDlEPFwsObx852cQj72AWH1cXthvUUraPrnjJ1sFegVK06I" alt="Tech Summit 2027 stage" class="w-full h-full object-cover">
+              <span class="absolute top-gutter-sm left-gutter-sm bg-light-error-container text-light-on-error-container px-gutter-sm py-gutter-xs rounded-full font-body text-label-md">Sold Out • 0 seats</span>
+              <span class="absolute top-gutter-sm right-gutter-sm font-mono text-mono-md bg-header-bg/90 text-on-header px-gutter-sm py-gutter-xs rounded-sm">TC-310</span>
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap gap-gutter-xs">
+                <span class="font-body text-label-md text-light-primary bg-light-surface-container-low px-gutter-sm py-gutter-xs rounded-full">Conference</span>
+                <span class="font-body text-label-md text-light-on-surface-variant bg-neutral-canvas px-gutter-sm py-gutter-xs rounded-full">Multi-day</span>
+              </div>
+              <h2 class="font-body text-title-lg text-light-on-surface mt-gutter-xs">Tech Summit 2027</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant">Speaker: Priya Nair &amp; Founders</p>
+              <p class="font-body text-body-md text-light-on-surface-variant">Civic Expo Hall • 14–15 Jan 2027</p>
+            </div>
+          </div>
+          <footer class="px-gutter-lg py-gutter-md bg-neutral-canvas border-t border-light-outline-variant flex items-center justify-between">
+            <span class="font-body text-title-md text-light-on-surface tabular-nums">₹600</span>
+            <button type="button" disabled class="inline-flex items-center bg-light-surface-dim text-light-on-surface-variant px-gutter-md py-gutter-xs rounded font-body text-label-lg cursor-not-allowed">Sold Out</button>
+          </footer>
+        </article>
+
+        <!-- Event 4: FC-044 -->
+        <article data-cats="sports" data-layout="seated" class="event-card bg-card-white rounded-md border border-light-outline-variant shadow-sm overflow-hidden flex flex-col justify-between h-full">
+          <div>
+            <div class="relative h-56 overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAU9N76spaIjFOKn0Un187u35TlvPvRu6EHzxbn8hmkHG38c2BOaPoJ6cm_BLGnu2eOmlxaOpToaB2kLn7R5aP2pXiR27gozd67_SjiRcFwVweK2DCVAqRq_I0eB9yGDDjCjb0yP0sTRSJdXZ3jUNxhV51J_MZ3Fo4kGqnkAe5jny3Li9t001stDIRdQlZQZmQyTktKntpVkeFZ9mbmY_M5OeCHr1bV-4q3OxWu3-pr41mbx__jsrC-2BgId3U" alt="Derby Night Football match" class="w-full h-full object-cover">
+              <span class="absolute top-gutter-sm left-gutter-sm bg-warning-container text-on-warning-container px-gutter-sm py-gutter-xs rounded-full font-body text-label-md">Started</span>
+              <span class="absolute top-gutter-sm right-gutter-sm font-mono text-mono-md bg-header-bg/90 text-on-header px-gutter-sm py-gutter-xs rounded-sm">FC-044</span>
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap gap-gutter-xs">
+                <span class="font-body text-label-md text-light-primary bg-light-surface-container-low px-gutter-sm py-gutter-xs rounded-full">Sports • Football</span>
+              </div>
+              <h2 class="font-body text-title-lg text-light-on-surface mt-gutter-xs">Derby Night Football</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant">Jharkhand United vs Steel FC</p>
+              <p class="font-body text-body-md text-light-on-surface-variant">Municipal Stadium • Past Fixture</p>
+            </div>
+          </div>
+          <footer class="px-gutter-lg py-gutter-md bg-neutral-canvas border-t border-light-outline-variant flex items-center justify-between">
+            <span class="font-body text-title-md text-light-on-surface-variant tabular-nums">Booking Closed</span>
+            <button type="button" disabled class="inline-flex items-center bg-light-surface-dim text-light-on-surface-variant px-gutter-md py-gutter-xs rounded font-body text-label-lg cursor-not-allowed">Started</button>
+          </footer>
+        </article>
+
+        <!-- Event 5: TH-205 -->
+        <article data-cats="theatre" data-layout="seated" class="event-card bg-card-white rounded-md border border-light-outline-variant shadow-sm overflow-hidden flex flex-col justify-between h-full">
+          <div>
+            <div class="relative h-56 overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAG75FCPgQU9yg9su1ND_Rml-HcyPsqT413-HZFvr6_CAFG085FvxnCFLM1Zcen924-cuLrQ_kXG1rriMSX4zCqJAWGb8nFgvRfg2lbd4GCjYPKrQCTjYiqMaN2SgLHEXxCqJjN5doUj9sqo61YGmD8yg2D_DTEnGi8KqRBvKdw9xlCdx3Hvx1dtRfu9_hNeerwQu5wbd2ZwWMuPrdwOXZIFayFd3aPjY3wfIpcm3_5KcEMK-p_ugYy3ob1cg" alt="Shadows of the Banyan play" class="w-full h-full object-cover">
+              <span class="absolute top-gutter-sm left-gutter-sm bg-light-tertiary text-light-on-tertiary px-gutter-sm py-gutter-xs rounded-full font-body text-label-md">Seated • Seat View</span>
+              <span class="absolute top-gutter-sm right-gutter-sm font-mono text-mono-md bg-header-bg/90 text-on-header px-gutter-sm py-gutter-xs rounded-sm">TH-205</span>
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap gap-gutter-xs">
+                <span class="font-body text-label-md text-light-primary bg-light-surface-container-low px-gutter-sm py-gutter-xs rounded-full">Theatre &amp; Drama</span>
+              </div>
+              <h2 class="font-body text-title-lg text-light-on-surface mt-gutter-xs">Shadows of the Banyan</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant">Director: Meera Sen</p>
+              <p class="font-body text-body-md text-light-on-surface-variant">Old Town Theatre • Fri, 25 Dec • 7:00 PM</p>
+            </div>
+          </div>
+          <footer class="px-gutter-lg py-gutter-md bg-neutral-canvas border-t border-light-outline-variant flex items-center justify-between">
+            <span class="font-body text-title-md text-light-on-surface tabular-nums">₹550</span>
+            <a href="../booking/BookingCheckout.html" class="inline-flex items-center bg-light-primary hover:bg-light-primary-container text-light-on-primary px-gutter-md py-gutter-xs rounded font-body text-label-lg transition-colors">Select Seats</a>
+          </footer>
+        </article>
+
+        <!-- Event 6: CF-118 (Multi-category Festival) -->
+        <article data-cats="festivals music-comedy theatre" data-layout="standing" class="event-card bg-card-white rounded-md border border-light-outline-variant shadow-sm overflow-hidden flex flex-col justify-between h-full">
+          <div>
+            <div class="relative h-56 overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrA0bJzPRUwqKWN6u8rH-oWDf822-S2QW9eJZEC-XupdBwXBjSnTOBSrm44YhxYSZJZU_aE-NLLA6e4inUDpHVmszS7n067_vPivhUN2GRc9NTrlVFqthmYLhpOpWzx82jZU-hGIekfX3SnTJlS2r_l67eoRfRLnheIeYbGpQDW7Hb3slzIcM1TPW92F1eKaFEciOFzUmuWgL9FyPJXDPiMMDACpEddZF3SJU3YjC18ZYroef3TrpJLnUO3UxvqZ0Cjs" alt="Winter Lantern Cultural Fair" class="w-full h-full object-cover">
+              <span class="absolute top-gutter-sm left-gutter-sm bg-light-tertiary text-light-on-tertiary px-gutter-sm py-gutter-xs rounded-full font-body text-label-md">Standing • Open Pass</span>
+              <span class="absolute top-gutter-sm right-gutter-sm font-mono text-mono-md bg-header-bg/90 text-on-header px-gutter-sm py-gutter-xs rounded-sm">CF-118</span>
+            </div>
+            <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap gap-gutter-xs">
+                <span class="font-body text-label-md text-light-primary bg-light-surface-container-low px-gutter-sm py-gutter-xs rounded-full">Festival</span>
+                <span class="font-body text-label-md text-light-on-surface-variant bg-neutral-canvas px-gutter-sm py-gutter-xs rounded-full">Music</span>
+                <span class="font-body text-label-md text-light-on-surface-variant bg-neutral-canvas px-gutter-sm py-gutter-xs rounded-full">Film &amp; Food</span>
+              </div>
+              <h2 class="font-body text-title-lg text-light-on-surface mt-gutter-xs">Winter Lantern Cultural Fair</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant">Civic Arts Guild</p>
+              <p class="font-body text-body-md text-light-on-surface-variant">Riverside Lawn • 26–27 Dec • 4:00 PM</p>
+            </div>
+          </div>
+          <footer class="px-gutter-lg py-gutter-md bg-neutral-canvas border-t border-light-outline-variant flex items-center justify-between">
+            <span class="font-body text-title-md text-light-on-surface tabular-nums">₹300</span>
+            <a href="../booking/BookingCheckout.html" class="inline-flex items-center bg-light-primary hover:bg-light-primary-container text-light-on-primary px-gutter-md py-gutter-xs rounded font-body text-label-lg transition-colors">Book Pass</a>
+          </footer>
+        </article>
+      </div>
+    </main>
+
+    <!-- Persistent Footer -->
+    <footer class="bg-footer-bg text-on-footer mt-auto">
+      <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-xl">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-xl pb-gutter-xl border-b border-on-subnav/20">
+          <div class="md:col-span-1 flex flex-col gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">confirmation_number</span>
+              </span>
+              <span class="font-headline text-headline-sm text-on-header">Stage Pass</span>
+            </div>
+            <p class="font-body text-body-md text-on-footer">Your next night out, one tap away.</p>
+            <p class="font-body text-label-md text-on-subnav">Stage Pass Pvt. Ltd. (demo entity)</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-body text-label-lg text-on-header mb-gutter-xs">Contact &amp; Venue Office</h3>
+            <p class="font-body text-body-md">Email: hello@stagepass.example</p>
+            <p class="font-body text-body-md">Support: support@stagepass.example</p>
+            <p class="font-body text-body-md tabular-nums">Phone: +91 00000 00000</p>
+            <p class="font-body text-body-md">12 Market Road, Chakradharpur, Jharkhand, India</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-body text-label-lg text-on-header mb-gutter-xs">Explore</h3>
+            <a href="../home/StagePassHome.html" class="font-body text-body-md hover:text-on-header">About us</a>
+            <a href="../events/EventsCatalog.html" class="font-body text-body-md hover:text-on-header">Events</a>
+            <a href="../booking/BookingCheckout.html" class="font-body text-body-md hover:text-on-header">How booking works</a>
+            <a href="../privacy/PrivacyPolicy.html" class="font-body text-body-md hover:text-on-header">Terms</a>
+            <a href="../privacy/PrivacyPolicy.html" class="font-body text-body-md hover:text-on-header">Privacy</a>
+            <a href="../dashboard/MyBookingsDashboard.html" class="font-body text-body-md hover:text-on-header">Organisers</a>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-body text-label-lg text-on-header mb-gutter-xs">Connect</h3>
+            <div class="flex flex-wrap gap-gutter-md">
+              <a href="#instagram" class="font-body text-body-md hover:text-on-header">Instagram</a>
+              <a href="#x" class="font-body text-body-md hover:text-on-header">X</a>
+              <a href="#linkedin" class="font-body text-body-md hover:text-on-header">LinkedIn</a>
+            </div>
+            <p class="font-body text-label-md text-on-subnav mt-gutter-sm">Simulated ticketing demo. No real money moves.</p>
+          </div>
+        </div>
+
+        <div class="pt-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-sm">
+          <p class="font-body text-label-md text-on-footer">© 2026 Stage Pass. All rights reserved.</p>
+          <p class="font-body text-label-md text-on-footer">Fair cancellation available before showtime.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var activeCat = 'all';
+      var activeLayout = 'all';
+      var searchInput = document.getElementById('eventSearch');
+      var cards = Array.from(document.querySelectorAll('.event-card'));
+      var resultCount = document.getElementById('resultCount');
+
+      function applyFilters() {
+        var q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        var visible = 0;
+        cards.forEach(function (card) {
+          var cats = card.getAttribute('data-cats') || '';
+          var layout = card.getAttribute('data-layout') || '';
+          var text = card.textContent.toLowerCase();
+          var matchCat = activeCat === 'all' || cats.indexOf(activeCat) !== -1;
+          var matchLayout = activeLayout === 'all' || layout === activeLayout;
+          var matchQ = !q || text.indexOf(q) !== -1;
+          var show = matchCat && matchLayout && matchQ;
+          card.hidden = !show;
+          if (show) visible++;
+        });
+        resultCount.textContent = 'Showing ' + visible + ' event' + (visible === 1 ? '' : 's');
+      }
+
+      document.querySelectorAll('.filter-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeCat = btn.getAttribute('data-filter');
+          document.querySelectorAll('.filter-btn').forEach(function (b) {
+            b.className = 'filter-btn bg-neutral-canvas text-light-on-surface hover:bg-light-surface-container-low px-gutter-md py-gutter-xs rounded-full font-body text-label-lg transition-colors';
+          });
+          btn.className = 'filter-btn bg-light-primary text-light-on-primary px-gutter-md py-gutter-xs rounded-full font-body text-label-lg transition-colors';
+          applyFilters();
+        });
+      });
+
+      document.querySelectorAll('.layout-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeLayout = btn.getAttribute('data-layout');
+          document.querySelectorAll('.layout-btn').forEach(function (b) {
+            b.className = 'layout-btn text-label-md text-light-on-surface-variant hover:text-light-primary';
+          });
+          btn.className = 'layout-btn text-label-md text-light-primary underline';
+          applyFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', applyFilters);
+      }
+    })();
+  </script>
+
+
+</body></html>

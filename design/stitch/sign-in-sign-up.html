@@ -1,0 +1,382 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stage Pass — Sign In / Sign Up</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'header-bg': '#1F2533',
+        'on-header': '#FFFFFF',
+        'subnav-bg': '#2B3148',
+        'on-subnav': '#E2E8F0',
+        'footer-bg': '#2B3148',
+        'on-footer': '#CBD5E1',
+        'neutral-canvas': '#F5F5F7',
+        'card-white': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#B10046',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#D91B5C',
+        'light-on-primary-container': '#FFF3F3',
+        'light-secondary': '#A33852',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FD7D97',
+        'light-on-secondary-container': '#751230',
+        'light-tertiary': '#006634',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#008244',
+        'light-on-tertiary-container': '#DCFFE0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFF8F7',
+        'light-on-background': '#27171A',
+        'light-surface': '#FFF8F7',
+        'light-surface-dim': '#F0D3D6',
+        'light-surface-bright': '#FFF8F7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FFF0F1',
+        'light-surface-container': '#FFE9EA',
+        'light-surface-container-high': '#FFE1E4',
+        'light-surface-container-highest': '#F9DBDE',
+        'light-on-surface': '#27171A',
+        'light-surface-variant': '#FFD9DE',
+        'light-on-surface-variant': '#5B4044',
+        'light-outline': '#8F6F73',
+        'light-outline-variant': '#E3BDC2',
+        'light-inverse-surface': '#3E2C2E',
+        'light-inverse-on-surface': '#FFECEE',
+        'light-inverse-primary': '#FFB2BE',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#FFB2BE',
+        'dark-on-primary': '#660026',
+        'dark-primary-container': '#D91B5C',
+        'dark-on-primary-container': '#FFF3F3',
+        'dark-secondary': '#FFB2BE',
+        'dark-on-secondary': '#650326',
+        'dark-secondary-container': '#841F3B',
+        'dark-on-secondary-container': '#FF97A9',
+        'dark-tertiary': '#73DC93',
+        'dark-on-tertiary': '#00391A',
+        'dark-tertiary-container': '#008244',
+        'dark-on-tertiary-container': '#DCFFE0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#1E0F12',
+        'dark-on-background': '#F9DBDE',
+        'dark-surface': '#1E0F12',
+        'dark-surface-dim': '#1E0F12',
+        'dark-surface-bright': '#473437',
+        'dark-surface-container-lowest': '#180A0D',
+        'dark-surface-container-low': '#27171A',
+        'dark-surface-container': '#2C1B1E',
+        'dark-surface-container-high': '#372528',
+        'dark-surface-container-highest': '#423033',
+        'dark-on-surface': '#F9DBDE',
+        'dark-surface-variant': '#5B4044',
+        'dark-on-surface-variant': '#E3BDC2',
+        'dark-outline': '#AA888D',
+        'dark-outline-variant': '#5B4044',
+        'dark-inverse-surface': '#F9DBDE',
+        'dark-inverse-on-surface': '#3E2C2E',
+        'dark-inverse-primary': '#BC004C',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.3px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-neutral-canvas text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Minimal Auth Header -->
+    <header class="bg-header-bg text-on-header">
+      <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-md flex items-center justify-between">
+        <a href="../home/StagePassHome.html" class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary text-light-on-primary">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">confirmation_number</span>
+          </span>
+          <span class="font-headline text-headline-md text-on-header">Stage Pass</span>
+        </a>
+        <a href="../home/StagePassHome.html" class="font-body text-label-lg text-on-subnav hover:text-on-header">Back to Home</a>
+      </div>
+    </header>
+
+    <!-- Split Auth Showcase -->
+    <main class="flex-1 flex items-center justify-center px-gutter-lg py-gutter-xl">
+      <div class="w-full max-w-5xl bg-card-white rounded-lg border border-light-outline-variant shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+
+        <!-- Left Brand & Event Showcase Panel -->
+        <section class="lg:col-span-5 relative bg-header-bg text-on-header p-gutter-xl flex flex-col justify-between min-h-80">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCj_4mMQcSpKA74GeTMiMM7_vdhupIv7oQbR8ulIY-b93lkEoBeB6lUyRf2uftmz69LK1EixpZ3Mf0NMS_5OGrvO_R0ycBlBXr9t5twEWTsRB8tkTiqGCCWYXreONHKvNzCRafBhy3MjFmIJ685SwyZ530sTY8EZ_CyagXXptkqi1k5IghPMx17bjsJebql_RRyw5PczA7VsTSMKfaPKIs6nyynIiu3duEGtw32O18DbY1MdCc8_gG7Pyso" alt="Live concert stage on Stage Pass" class="absolute inset-0 w-full h-full object-cover opacity-40">
+          <div class="relative z-10 flex flex-col gap-gutter-md">
+            <span class="inline-flex self-start items-center gap-gutter-xs bg-light-primary/90 text-light-on-primary px-gutter-sm py-gutter-xs rounded-full font-body text-label-md">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">confirmation_number</span>
+              Chakradharpur Live
+            </span>
+            <h1 class="font-headline text-headline-lg text-on-header text-balance">Your next night out, one tap away.</h1>
+            <p class="font-body text-body-md text-on-subnav text-pretty">
+              Sign in to book concerts, stand-up comedy, theatre, sports, and summits in under a minute.
+            </p>
+          </div>
+
+          <ul class="relative z-10 flex flex-col gap-gutter-sm pt-gutter-lg border-t border-on-subnav/20 text-body-md text-on-subnav">
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-light-primary-container text-title-md" aria-hidden="true">event_seat</span>
+              <span>Exact seat &amp; standing zone selection</span>
+            </li>
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-light-primary-container text-title-md" aria-hidden="true">qr_code_2</span>
+              <span>Instant digital QR pass at your door</span>
+            </li>
+            <li class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-light-primary-container text-title-md" aria-hidden="true">verified_user</span>
+              <span>Fair cancellation before showtime</span>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Right Auth Form Panel -->
+        <section class="lg:col-span-7 p-gutter-xl flex flex-col justify-center gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-md text-light-on-surface">Sign In or Create Account</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant">Access your bookings, digital passes, and profile settings.</p>
+          </div>
+
+          <!-- Mode Toggle -->
+          <div class="grid grid-cols-2 bg-neutral-canvas p-gutter-xs rounded border border-light-outline-variant">
+            <button type="button" id="tabSignin" class="py-gutter-xs rounded bg-card-white text-light-primary font-body text-label-lg shadow-sm">Sign In</button>
+            <button type="button" id="tabSignup" class="py-gutter-xs rounded text-light-on-surface-variant hover:text-light-on-surface font-body text-label-lg">Create Account</button>
+          </div>
+
+          <!-- Sign In Form -->
+          <form id="formSignin" action="../dashboard/MyBookingsDashboard.html" class="flex flex-col gap-gutter-md">
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface">Email address</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-gutter-md text-light-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">mail</span>
+                <input type="email" value="aarav.sharma@stagepass.in" placeholder="you@stagepass.in" class="w-full rounded border border-light-outline-variant bg-card-white pl-10 pr-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </div>
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-label-md text-light-on-surface">Password</span>
+                <a href="../profile/ProfileSettings.html" class="font-body text-label-md text-light-primary hover:underline">Forgot password?</a>
+              </div>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-gutter-md text-light-on-surface-variant text-title-md pointer-events-none" aria-hidden="true">lock</span>
+                <input id="signinPassword" type="password" value="StagePass2026!" class="w-full rounded border border-light-outline-variant bg-card-white pl-10 pr-10 py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <button type="button" onclick="togglePass(&#39;signinPassword&#39;, this)" aria-label="Toggle password visibility" class="absolute right-gutter-sm text-light-on-surface-variant hover:text-light-on-surface">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </label>
+
+            <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full bg-light-primary hover:bg-light-primary-container text-light-on-primary py-gutter-sm rounded font-body text-label-lg transition-colors">
+              <span data-design-text-token="label-lg">Sign In to Stage Pass</span>
+            </button>
+          </form>
+
+          <!-- Sign Up Form -->
+          <form id="formSignup" hidden action="../dashboard/MyBookingsDashboard.html" class="flex flex-col gap-gutter-md">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+              <label class="sm:col-span-2 flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-md text-light-on-surface">Full name</span>
+                <input type="text" placeholder="Aarav Sharma" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-body text-label-md text-light-on-surface">Age</span>
+                <input type="number" min="13" max="120" placeholder="26" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary tabular-nums">
+              </label>
+            </div>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-label-md text-light-on-surface">Email address</span>
+              <input type="email" placeholder="aarav@stagepass.in" class="w-full rounded border border-light-outline-variant bg-card-white px-gutter-md py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-label-md text-light-on-surface">Password</span>
+              <div class="relative flex items-center">
+                <input id="signupPassword" type="password" placeholder="At least 8 characters" class="w-full rounded border border-light-outline-variant bg-card-white pl-gutter-md pr-10 py-gutter-sm text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <button type="button" onclick="togglePass(&#39;signupPassword&#39;, this)" aria-label="Toggle password visibility" class="absolute right-gutter-sm text-light-on-surface-variant hover:text-light-on-surface">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-gutter-sm text-body-md text-light-on-surface-variant">
+              <input type="checkbox" checked class="mt-1 rounded border-light-outline-variant text-light-primary focus:ring-light-primary">
+              <span>I agree to the Stage Pass <a href="../privacy/PrivacyPolicy.html" class="text-light-primary hover:underline">Privacy Policy</a> and fair cancellation terms.</span>
+            </label>
+
+            <button type="submit" class="w-full bg-light-primary hover:bg-light-primary-container text-light-on-primary py-gutter-sm rounded font-body text-label-lg transition-colors">
+              Create Stage Pass Account
+            </button>
+          </form>
+
+          <p class="text-center font-body text-label-md text-light-on-surface-variant">
+            By continuing, you agree to our <a href="../privacy/PrivacyPolicy.html" class="text-light-primary hover:underline">Privacy Policy &amp; Terms</a>.
+          </p>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Persistent Footer -->
+    <footer class="bg-footer-bg text-on-footer mt-auto">
+      <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-xl">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-gutter-xl pb-gutter-xl border-b border-on-subnav/20">
+          <div class="md:col-span-1 flex flex-col gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">confirmation_number</span>
+              </span>
+              <span class="font-headline text-headline-sm text-on-header">Stage Pass</span>
+            </div>
+            <p class="font-body text-body-md text-on-footer">Your next night out, one tap away.</p>
+            <p class="font-body text-label-md text-on-subnav">Stage Pass Pvt. Ltd. (demo entity)</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-body text-label-lg text-on-header mb-gutter-xs">Contact &amp; Venue Office</h3>
+            <p class="font-body text-body-md">Email: hello@stagepass.example</p>
+            <p class="font-body text-body-md">Support: support@stagepass.example</p>
+            <p class="font-body text-body-md tabular-nums">Phone: +91 00000 00000</p>
+            <p class="font-body text-body-md">12 Market Road, Chakradharpur, Jharkhand, India</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-body text-label-lg text-on-header mb-gutter-xs">Explore</h3>
+            <a href="../home/StagePassHome.html" class="font-body text-body-md hover:text-on-header">About us</a>
+            <a href="../events/EventsCatalog.html" class="font-body text-body-md hover:text-on-header">Events</a>
+            <a href="../booking/BookingCheckout.html" class="font-body text-body-md hover:text-on-header">How booking works</a>
+            <a href="../privacy/PrivacyPolicy.html" class="font-body text-body-md hover:text-on-header">Terms</a>
+            <a href="../privacy/PrivacyPolicy.html" class="font-body text-body-md hover:text-on-header">Privacy</a>
+            <a href="../dashboard/MyBookingsDashboard.html" class="font-body text-body-md hover:text-on-header">Organisers</a>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 class="font-body text-label-lg text-on-header mb-gutter-xs">Connect</h3>
+            <div class="flex flex-wrap gap-gutter-md">
+              <a href="#instagram" class="font-body text-body-md hover:text-on-header">Instagram</a>
+              <a href="#x" class="font-body text-body-md hover:text-on-header">X</a>
+              <a href="#linkedin" class="font-body text-body-md hover:text-on-header">LinkedIn</a>
+            </div>
+            <p class="font-body text-label-md text-on-subnav mt-gutter-sm">Simulated ticketing demo. No real money moves.</p>
+          </div>
+        </div>
+
+        <div class="pt-gutter-lg flex flex-col sm:flex-row items-center justify-between gap-gutter-sm">
+          <p class="font-body text-label-md text-on-footer">© 2026 Stage Pass. All rights reserved.</p>
+          <p class="font-body text-label-md text-on-footer">Fair cancellation available before showtime.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    function togglePass(inputId, btn) {
+      var el = document.getElementById(inputId);
+      var icon = btn.querySelector('.material-symbols-outlined');
+      if (el.type === 'password') {
+        el.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        el.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    }
+    document.getElementById('tabSignin').addEventListener('click', function () {
+      document.getElementById('formSignin').hidden = false;
+      document.getElementById('formSignup').hidden = true;
+      this.className = 'py-gutter-xs rounded bg-card-white text-light-primary font-body text-label-lg shadow-sm';
+      document.getElementById('tabSignup').className = 'py-gutter-xs rounded text-light-on-surface-variant hover:text-light-on-surface font-body text-label-lg';
+    });
+    document.getElementById('tabSignup').addEventListener('click', function () {
+      document.getElementById('formSignin').hidden = true;
+      document.getElementById('formSignup').hidden = false;
+      this.className = 'py-gutter-xs rounded bg-card-white text-light-primary font-body text-label-lg shadow-sm';
+      document.getElementById('tabSignin').className = 'py-gutter-xs rounded text-light-on-surface-variant hover:text-light-on-surface font-body text-label-lg';
+    });
+  </script>
+
+
+</body></html>
