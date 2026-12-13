@@ -64,10 +64,13 @@ export function makeBooking(overrides: Partial<Booking> = {}): Booking {
 /** Wraps a component with router, React Query and auth providers. */
 export function renderWithProviders(
   ui: ReactElement,
-  { route = '/', user }: { route?: string; user?: User } = {},
+  { route = '/', user, adminUser }: { route?: string; user?: User; adminUser?: User } = {},
 ): RenderResult {
   if (user) {
     localStorage.setItem('stage-pass.session', JSON.stringify({ token: 'test-token', user }));
+  }
+  if (adminUser) {
+    localStorage.setItem('stage-pass.admin', JSON.stringify({ user: adminUser }));
   }
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },

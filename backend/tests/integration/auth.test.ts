@@ -99,30 +99,24 @@ describe('POST /api/auth/login', () => {
     expect(unknownEmail.body.error.message).toBe(wrongPassword.body.error.message);
   });
 
-  it('requires the admin access code for admins when configured', async () => {
-    await createUser({ email: 'admin@example.com', role: 'ADMIN' });
-    const missing = await request(app)
-      .post('/api/auth/login')
-      .send({ email: 'admin@example.com', password: 'Password@123' });
-    const wrong = await request(app)
-      .post('/api/auth/login')
-      .send({ email: 'admin@example.com', password: 'Password@123', accessCode: 'WRONG' });
-
-    expect(missing.status).toBe(401);
-    expect(wrong.status).toBe(401);
-  });
-
-  it('logs an admin in when the secret code matches', async () => {
+  it('never authenticates admins through the customer pipeline', async () => {
     await createUser({ email: 'admin@example.com', role: 'ADMIN' });
     const response = await request(app)
       .post('/api/auth/login')
-      .send({
-        email: 'admin@example.com',
-        password: 'Password@123',
-        accessCode: env.ADMIN_ACCESS_CODE,
-      });
-    expect(response.status).toBe(200);
-    expect(response.body.user.role).toBe('ADMIN');
+      .send({ email: 'admin@example.com', password: 'Password@123' });
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.message).toBe('Email or password is incorrect.');
+  });
+
+  it('rejects a legacy accessCode field outright', async () => {
+    await createUser({ email: 'customer2@example.com' });
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'customer2@example.com', password: 'Password@123', accessCode: 'anything' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });
 });
 

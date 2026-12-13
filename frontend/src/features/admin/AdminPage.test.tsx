@@ -15,54 +15,62 @@ afterEach(() => {
   localStorage.clear();
 });
 
-async function unlockAdmin(): Promise<void> {
+async function submitAdminLogin(totpCode = '123456'): Promise<void> {
   await userEvent.type(screen.getByLabelText('Admin email'), 'admin@stagepass.in');
-  await userEvent.type(screen.getByLabelText('Password'), 'Admin@12345');
-  await userEvent.type(screen.getByLabelText('Secret admin code'), 'STAGEPASS-ADMIN-2026');
+  await userEvent.type(screen.getByLabelText('Password'), 'AdminPassword@123');
+  await userEvent.type(screen.getByLabelText('Authenticator code'), totpCode);
   await userEvent.click(screen.getByRole('button', { name: 'Verify & Unlock Admin' }));
 }
 
 describe('AdminPage', () => {
-  it('shows the locked access gate to anonymous visitors', () => {
+  it('shows a TOTP gate without secrets, demo hints, prefills or sign-up', () => {
     installFetch({});
     renderWithProviders(<AdminPage />, { route: '/admin' });
 
     expect(screen.getByRole('heading', { name: 'Admin Access Gate' })).toBeInTheDocument();
-    expect(screen.getByText(/Secret code required/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Admin email')).toHaveValue('');
+    expect(screen.getByLabelText('Password')).toHaveValue('');
+    expect(screen.getByLabelText('Authenticator code')).toHaveValue('');
+    expect(screen.getByText('Admin accounts are created by the platform team.')).toBeInTheDocument();
+    expect(screen.queryByText(/Demo secret/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/STAGEPASS-ADMIN/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Admin Sign Up')).not.toBeInTheDocument();
   });
 
-  it('unlocks with the access code and lists all events', async () => {
+  it('exchanges email, password and TOTP for a cookie session', async () => {
     const fetchMock = installFetch({
-      'POST /auth/login': { token: 'admin-token', user: admin },
+      'POST /admin/auth/login': { user: admin },
       'GET /admin/events': { events: [makeEvent()], count: 1 },
     });
 
     renderWithProviders(<AdminPage />, { route: '/admin' });
-    await unlockAdmin();
+    await submitAdminLogin();
 
     expect(await screen.findByText('Organiser & Admin Console')).toBeInTheDocument();
     expect(await screen.findByText('Laugh Riot: Stand-up Night')).toBeInTheDocument();
-    expect(screen.getByText('Listed Events')).toBeInTheDocument();
+    expect(screen.getByText('Admin session unlocked')).toBeInTheDocument();
 
-    const loginCall = fetchMock.mock.calls.find(
-      ([, init]) => (init as RequestInit | undefined)?.method === 'POST',
+    const loginCall = fetchMock.mock.calls.find(([input]) =>
+      String(input).endsWith('/api/admin/auth/login'),
     );
-    expect(JSON.parse(String((loginCall?.[1] as RequestInit).body))).toMatchObject({
+    const init = loginCall?.[1] as RequestInit;
+    expect(JSON.parse(String(init.body))).toEqual({
       email: 'admin@stagepass.in',
-      password: 'Admin@12345',
-      accessCode: 'STAGEPASS-ADMIN-2026',
+      password: 'AdminPassword@123',
+      totpCode: '123456',
     });
+    expect(init.credentials).toBe('include');
+    expect(localStorage.getItem('stage-pass.session')).toBeNull();
+    expect(localStorage.getItem('stage-pass.admin')).toContain('admin@stagepass.in');
   });
 
-  it('publishes a new event', async () => {
+  it('publishes a new event from an authenticated admin session', async () => {
     const fetchMock = installFetch({
-      'POST /auth/login': { token: 'admin-token', user: admin },
       'GET /admin/events': { events: [], count: 0 },
       'POST /events': makeEvent({ eventCode: 'NEW-1', name: 'New Show' }),
     });
 
-    renderWithProviders(<AdminPage />, { route: '/admin' });
-    await unlockAdmin();
+    renderWithProviders(<AdminPage />, { route: '/admin', adminUser: admin });
     await screen.findByText('Add New Event');
 
     await userEvent.type(screen.getByLabelText('Event code'), 'NEW-1');
@@ -83,20 +91,36 @@ describe('AdminPage', () => {
       ).toBe(true);
     });
     expect(await screen.findByText('Event published.')).toBeInTheDocument();
+
+    const publishCall = fetchMock.mock.calls.find(
+      ([input, init]) =>
+        String(input).endsWith('/api/events') &&
+        (init as RequestInit | undefined)?.method === 'POST',
+    );
+    const init = publishCall?.[1] as RequestInit;
+    expect(init.credentials).toBe('include');
+    expect(new Headers(init.headers).get('X-Requested-With')).toBe('XMLHttpRequest');
   });
 
-  it('reports an admin access-code failure', async () => {
+  it('reports a generic TOTP failure', async () => {
     installFetch({
-      'POST /auth/login': () =>
+      'POST /admin/auth/login': () =>
         jsonResponse(
-          { error: { code: 'UNAUTHENTICATED', message: 'Admin access code is incorrect.' } },
+          {
+            error: {
+              code: 'UNAUTHENTICATED',
+              message: 'Email, password, or verification code is incorrect.',
+            },
+          },
           401,
         ),
     });
 
     renderWithProviders(<AdminPage />, { route: '/admin' });
-    await unlockAdmin();
+    await submitAdminLogin('000000');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Admin access code is incorrect.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Email, password, or verification code is incorrect.',
+    );
   });
 });

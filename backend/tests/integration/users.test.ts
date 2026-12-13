@@ -118,7 +118,17 @@ describe('POST /api/users/me/password', () => {
 });
 
 describe('PUT /api/users/me/avatar', () => {
-  const validPng = `data:image/png;base64,${Buffer.from('small-png').toString('base64')}`;
+  const pngBytes = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  const validPng = `data:image/png;base64,${pngBytes.toString('base64')}`;
+  const jpegBytes = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('jpeg-body')]);
+  const webpBytes = Buffer.concat([
+    Buffer.from('RIFF'),
+    Buffer.from([0x1a, 0, 0, 0]),
+    Buffer.from('WEBPVP8 '),
+  ]);
 
   it('stores a supported image data URL', async () => {
     const user = await createUser();
@@ -128,6 +138,38 @@ describe('PUT /api/users/me/avatar', () => {
       .send({ dataUrl: validPng });
     expect(response.status).toBe(200);
     expect(response.body.avatarDataUrl).toBe(validPng);
+  });
+
+  it.each([
+    ['jpeg', 'image/jpeg', jpegBytes],
+    ['webp', 'image/webp', webpBytes],
+  ])('accepts real %s bytes', async (_label, mime, bytes) => {
+    const user = await createUser();
+    const dataUrl = `data:${mime};base64,${bytes.toString('base64')}`;
+    const response = await request(app)
+      .put('/api/users/me/avatar')
+      .set('Authorization', `Bearer ${tokenFor(user)}`)
+      .send({ dataUrl });
+    expect(response.status).toBe(200);
+  });
+
+  it('rejects bytes that do not match the declared image type', async () => {
+    const user = await createUser();
+    const response = await request(app)
+      .put('/api/users/me/avatar')
+      .set('Authorization', `Bearer ${tokenFor(user)}`)
+      .send({ dataUrl: `data:image/png;base64,${Buffer.from('not really a png').toString('base64')}` });
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects a PNG data URL whose bytes are actually a JPEG', async () => {
+    const user = await createUser();
+    const response = await request(app)
+      .put('/api/users/me/avatar')
+      .set('Authorization', `Bearer ${tokenFor(user)}`)
+      .send({ dataUrl: `data:image/png;base64,${jpegBytes.toString('base64')}` });
+    expect(response.status).toBe(400);
   });
 
   it.each([
@@ -146,11 +188,12 @@ describe('PUT /api/users/me/avatar', () => {
 
   it('rejects images larger than 300 KB', async () => {
     const user = await createUser();
-    const tooLarge = `data:image/png;base64,${Buffer.alloc(301 * 1024).toString('base64')}`;
+    const tooLarge = Buffer.concat([pngBytes, Buffer.alloc(301 * 1024)]);
+    const dataUrl = `data:image/png;base64,${tooLarge.toString('base64')}`;
     const response = await request(app)
       .put('/api/users/me/avatar')
       .set('Authorization', `Bearer ${tokenFor(user)}`)
-      .send({ dataUrl: tooLarge });
+      .send({ dataUrl });
     expect(response.status).toBe(400);
   });
 });
