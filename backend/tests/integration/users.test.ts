@@ -1,13 +1,26 @@
 import request from 'supertest';
+import sharp from 'sharp';
 import type { Express } from 'express';
 import { createApp } from '../../src/app';
 import { prisma } from '../../src/db/prisma';
 import { createUser, resetDatabase, tokenFor } from '../helpers/db';
 
 let app: Express;
+let jpegBytes: Buffer;
+let webpBytes: Buffer;
 
-beforeAll(() => {
+beforeAll(async () => {
   app = createApp();
+  const image = sharp({
+    create: {
+      width: 1,
+      height: 1,
+      channels: 3,
+      background: { r: 12, g: 34, b: 56 },
+    },
+  });
+  jpegBytes = await image.clone().jpeg().toBuffer();
+  webpBytes = await image.clone().webp().toBuffer();
 });
 
 beforeEach(async () => {
@@ -123,12 +136,6 @@ describe('PUT /api/users/me/avatar', () => {
     'base64',
   );
   const validPng = `data:image/png;base64,${pngBytes.toString('base64')}`;
-  const jpegBytes = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('jpeg-body')]);
-  const webpBytes = Buffer.concat([
-    Buffer.from('RIFF'),
-    Buffer.from([0x1a, 0, 0, 0]),
-    Buffer.from('WEBPVP8 '),
-  ]);
 
   it('stores a supported image data URL', async () => {
     const user = await createUser();
@@ -141,11 +148,11 @@ describe('PUT /api/users/me/avatar', () => {
   });
 
   it.each([
-    ['jpeg', 'image/jpeg', jpegBytes],
-    ['webp', 'image/webp', webpBytes],
+    ['jpeg', 'image/jpeg', () => jpegBytes],
+    ['webp', 'image/webp', () => webpBytes],
   ])('accepts real %s bytes', async (_label, mime, bytes) => {
     const user = await createUser();
-    const dataUrl = `data:${mime};base64,${bytes.toString('base64')}`;
+    const dataUrl = `data:${mime};base64,${bytes().toString('base64')}`;
     const response = await request(app)
       .put('/api/users/me/avatar')
       .set('Authorization', `Bearer ${tokenFor(user)}`)
@@ -159,6 +166,21 @@ describe('PUT /api/users/me/avatar', () => {
       .put('/api/users/me/avatar')
       .set('Authorization', `Bearer ${tokenFor(user)}`)
       .send({ dataUrl: `data:image/png;base64,${Buffer.from('not really a png').toString('base64')}` });
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects malformed image data even when it has a valid PNG signature', async () => {
+    const user = await createUser();
+    const malformedPng = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.from('not a decodable PNG'),
+    ]);
+    const response = await request(app)
+      .put('/api/users/me/avatar')
+      .set('Authorization', `Bearer ${tokenFor(user)}`)
+      .send({ dataUrl: `data:image/png;base64,${malformedPng.toString('base64')}` });
+
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });

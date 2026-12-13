@@ -2,10 +2,12 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import cookieParser from 'cookie-parser';
 import { env } from './config/env';
 import { ApiError } from './common/errors';
 import { errorHandler } from './common/middleware/error-handler';
 import { authRouter } from './modules/auth/auth.routes';
+import { adminAuthRouter } from './modules/admin-auth/admin-auth.routes';
 import { adminRouter } from './modules/admin/admin.routes';
 import { customerBookingRouter } from './modules/customer/booking.routes';
 import { catalogRouter } from './modules/catalog/catalog.routes';
@@ -15,9 +17,23 @@ import { usersRouter } from './modules/users/users.routes';
 export function createApp(): express.Express {
   const app = express();
 
-  app.use(helmet());
+  app.set('trust proxy', env.TRUST_PROXY ? 1 : false);
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: {
+          defaultSrc: ["'none'"],
+          baseUri: ["'none'"],
+          frameAncestors: ["'none'"],
+          formAction: ["'none'"],
+        },
+      },
+    }),
+  );
   app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
+  app.use(cookieParser());
   if (env.NODE_ENV !== 'test') {
     app.use(morgan('dev'));
   }
@@ -27,6 +43,7 @@ export function createApp(): express.Express {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api', adminAuthRouter);
   app.use('/api', adminRouter);
   app.use('/api', customerBookingRouter);
   app.use('/api', usersRouter);

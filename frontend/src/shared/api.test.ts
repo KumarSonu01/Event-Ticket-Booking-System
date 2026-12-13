@@ -1,5 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch, clearSession, getToken, readSession, toQuery, writeSession } from './api';
+import {
+  adminFetch,
+  ApiError,
+  apiFetch,
+  clearAdminSession,
+  clearSession,
+  getToken,
+  readAdminSession,
+  readSession,
+  toQuery,
+  writeAdminSession,
+  writeSession,
+} from './api';
 import { jsonResponse } from '../test/utils';
 
 afterEach(() => {
@@ -27,6 +39,22 @@ describe('session storage', () => {
   it('ignores corrupt session data', () => {
     localStorage.setItem('stage-pass.session', '{not json');
     expect(readSession()).toBeNull();
+  });
+});
+
+describe('admin session storage', () => {
+  it('stores only the public admin profile and clears it independently', () => {
+    writeSession({ token: 'customer-token', user: { id: 'u1' } });
+    writeAdminSession({ id: 'a1', email: 'admin@stagepass.in', role: 'ADMIN' });
+
+    expect(readAdminSession()).toEqual({
+      user: { id: 'a1', email: 'admin@stagepass.in', role: 'ADMIN' },
+    });
+    expect(getToken()).toBe('customer-token');
+
+    clearAdminSession();
+    expect(readAdminSession()).toBeNull();
+    expect(getToken()).toBe('customer-token');
   });
 });
 
@@ -83,5 +111,21 @@ describe('apiFetch', () => {
   it('handles empty 204 responses', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })));
     await expect(apiFetch('/events/1')).resolves.toBeUndefined();
+  });
+});
+
+describe('adminFetch', () => {
+  it('sends cookie credentials and the anti-CSRF header without a bearer token', async () => {
+    writeSession({ token: 'customer-token', user: {} });
+    const fetchMock = vi.fn(async () => jsonResponse({ ok: true }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await adminFetch('/admin/events', { method: 'POST', body: '{}' });
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.credentials).toBe('include');
+    const headers = init.headers as Headers;
+    expect(headers.get('X-Requested-With')).toBe('XMLHttpRequest');
+    expect(headers.get('Authorization')).toBeNull();
   });
 });

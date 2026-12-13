@@ -10,10 +10,11 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(16),
   JWT_EXPIRES_IN: z.string().default('7d'),
   CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
-  ADMIN_ACCESS_CODE: z.string().optional(),
-  ADMIN_EMAIL: z.string().email().optional(),
-  ADMIN_PASSWORD: z.string().min(8).optional(),
-  ADMIN_NAME: z.string().optional(),
+  ADMIN_TOTP_ENCRYPTION_KEY: z.string().min(32, 'ADMIN_TOTP_ENCRYPTION_KEY must be at least 32 characters.'),
+  TRUST_PROXY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
 });
 
 const parsed = envSchema.safeParse(process.env);

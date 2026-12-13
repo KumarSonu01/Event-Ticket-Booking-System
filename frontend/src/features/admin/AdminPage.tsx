@@ -40,10 +40,10 @@ function toLocalInput(iso: string): string {
 
 /** Locked access gate shown to visitors without an ADMIN session. */
 function AdminGate(): JSX.Element {
-  const { login } = useAuth();
+  const { loginAdminSession } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [accessCode, setAccessCode] = useState('');
+  const [totpCode, setTotpCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,9 +56,9 @@ function AdminGate(): JSX.Element {
       const result = await loginAdmin({
         email: email.trim(),
         password,
-        accessCode: accessCode.trim(),
+        totpCode: totpCode.trim(),
       });
-      login(result);
+      loginAdminSession(result.user);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Could not unlock the admin console.');
     } finally {
@@ -73,8 +73,8 @@ function AdminGate(): JSX.Element {
           Organiser &amp; Admin Console
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant max-w-3xl">
-          Authenticate with your secret organiser code to create events, update details, remove
-          cancelled shows, and expand venue seats.
+          Authenticate with your email, password and authenticator code to create events, update
+          details, remove cancelled shows, and expand venue seats.
         </p>
       </div>
 
@@ -87,18 +87,9 @@ function AdminGate(): JSX.Element {
                 Admin Access Gate
               </h2>
               <p className="font-body text-label-md text-light-on-surface-variant">
-                Secret code required for admin actions
+                Email, password and TOTP verification
               </p>
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-gutter-xs bg-neutral-canvas p-gutter-xs rounded-md">
-            <span className="py-gutter-xs rounded bg-card-white text-light-primary font-body text-label-lg shadow-sm text-center">
-              Admin Sign In
-            </span>
-            <span className="py-gutter-xs rounded text-light-on-surface-variant font-body text-label-lg text-center">
-              Admin Sign Up
-            </span>
           </div>
 
           {error ? <Alert tone="error">{error}</Alert> : null}
@@ -139,25 +130,20 @@ function AdminGate(): JSX.Element {
             </label>
 
             <label className="flex flex-col gap-gutter-xs">
-              <span className="font-body text-label-lg text-light-on-surface">Secret admin code</span>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  aria-label="Secret admin code"
-                  required
-                  value={accessCode}
-                  onChange={(event) => setAccessCode(event.target.value)}
-                  className="w-full rounded border-light-outline-variant bg-card-white pr-10 font-body text-body-md"
-                />
-                <span className="absolute right-gutter-sm top-1/2 -translate-y-1/2 text-light-on-surface-variant">
-                  <Icon name="visibility" />
-                </span>
-              </div>
+              <span className="font-body text-label-lg text-light-on-surface">Authenticator code</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                aria-label="Authenticator code"
+                required
+                value={totpCode}
+                onChange={(event) => setTotpCode(event.target.value.replace(/\D/g, ''))}
+                className="rounded border-light-outline-variant bg-card-white font-mono tracking-[0.3em] text-body-md"
+              />
             </label>
-
-            <p className="font-body text-label-md text-light-on-surface-variant">
-              Demo secret: <span className="font-mono text-light-on-surface">STAGEPASS-ADMIN-2026</span>
-            </p>
 
             <button
               type="submit"
@@ -171,11 +157,7 @@ function AdminGate(): JSX.Element {
           <div className="border-t border-light-outline-variant pt-gutter-md">
             <h3 className="font-body text-label-lg text-light-on-surface">Need an admin account?</h3>
             <p className="font-body text-label-md text-light-on-surface-variant">
-              Admin accounts are provisioned only by the server seed script
-              (<span className="font-mono">npm run seed</span>) using
-              <span className="font-mono"> ADMIN_EMAIL</span>, <span className="font-mono">ADMIN_PASSWORD</span> and
-              <span className="font-mono"> ADMIN_ACCESS_CODE</span>. Public sign-up always creates a
-              customer.
+              Admin accounts are created by the platform team.
             </p>
           </div>
         </Card>
@@ -186,9 +168,9 @@ function AdminGate(): JSX.Element {
               Why a separate admin pipeline?
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Customers and organisers use different routes, different guards and different API
-              permissions. The browser never compares the admin access code; it is verified by the
-              Stage Pass API before an ADMIN session is issued.
+              Customers sign in with a bearer token; organisers sign in with a password and a
+              six-digit authenticator code. The API keeps the admin session in an httpOnly cookie
+              that the browser never exposes to JavaScript.
             </p>
             <ul className="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
               {[
@@ -556,18 +538,9 @@ function AdminSessionCard({ email, onLock }: { email?: string; onLock: () => voi
         <div>
           <h2 className="font-headline text-headline-sm text-light-on-surface">Admin Access Gate</h2>
           <p className="font-body text-label-md text-light-on-surface-variant">
-            Secret code verified by the API
+            Session verified by the API
           </p>
         </div>
-      </div>
-
-      <div className="grid grid-cols-2 bg-neutral-canvas p-gutter-xs rounded border border-light-outline-variant">
-        <span className="py-gutter-xs rounded bg-card-white text-light-primary font-body text-label-lg shadow-sm text-center">
-          Admin Sign In
-        </span>
-        <span className="py-gutter-xs rounded text-light-on-surface-variant font-body text-label-lg text-center">
-          Admin Sign Up
-        </span>
       </div>
 
       <div className="rounded border border-light-tertiary-container/40 bg-light-tertiary-container/10 p-gutter-sm flex flex-col gap-gutter-xs">
@@ -591,11 +564,10 @@ function AdminSessionCard({ email, onLock }: { email?: string; onLock: () => voi
 
       <div className="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-xs">
         <p className="font-body text-label-md text-light-on-surface-variant">
-          Demo secret: <span className="font-mono text-light-primary">STAGEPASS-ADMIN-2026</span>
+          The admin session expires after 15 minutes of inactivity.
         </p>
         <p className="font-body text-label-md text-light-on-surface-variant">
-          Admin accounts are provisioned only by the server seed script. Public sign-up always
-          creates a customer.
+          Admin accounts are created by the platform team.
         </p>
       </div>
     </Card>
@@ -604,7 +576,7 @@ function AdminSessionCard({ email, onLock }: { email?: string; onLock: () => voi
 
 /** Organiser console: gate, stats, create form and event management table. */
 function AdminConsole(): JSX.Element {
-  const { user, logout } = useAuth();
+  const { adminUser, logoutAdminSession } = useAuth();
   const { data, isPending } = useAdminEvents({});
   const { create, update, remove, seats } = useAdminMutations();
   const [notice, setNotice] = useState<string | null>(null);
@@ -620,6 +592,16 @@ function AdminConsole(): JSX.Element {
   function handleError(caught: unknown): void {
     setNotice(null);
     setError(caught instanceof ApiError ? caught.message : 'The admin action failed.');
+  }
+
+  async function lockSession(): Promise<void> {
+    setError(null);
+    try {
+      await logoutAdminSession();
+      setNotice(null);
+    } catch (caught) {
+      handleError(caught);
+    }
   }
 
   function publish(payload: CreateEventPayload): void {
@@ -704,16 +686,13 @@ function AdminConsole(): JSX.Element {
               Organiser &amp; Admin Console
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant max-w-3xl">
-              Authenticate with your secret organiser code to create events, update details, remove
-              cancelled shows, and expand venue seats.
+              Create events, update details, remove cancelled shows, and expand venue seats. Every
+              admin action is audited against your session.
             </p>
           </div>
           <button
             type="button"
-            onClick={() => {
-              logout();
-              setNotice(null);
-            }}
+            onClick={() => void lockSession()}
             className="inline-flex items-center gap-gutter-xs bg-card-white hover:bg-light-surface-container-low text-light-primary border border-light-primary px-gutter-md py-gutter-xs rounded font-body text-label-lg transition-colors shrink-0"
           >
             <Icon name="lock" />
@@ -728,11 +707,8 @@ function AdminConsole(): JSX.Element {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
         <aside className="lg:col-span-4">
           <AdminSessionCard
-            email={user?.email}
-            onLock={() => {
-              logout();
-              setNotice(null);
-            }}
+            email={adminUser?.email}
+            onLock={() => void lockSession()}
           />
         </aside>
 
@@ -862,6 +838,6 @@ function AdminConsole(): JSX.Element {
 
 /** Chooses the locked access gate or the unlocked organiser console. */
 export function AdminPage(): JSX.Element {
-  const { user } = useAuth();
-  return user?.role === 'ADMIN' ? <AdminConsole /> : <AdminGate />;
+  const { isAdmin } = useAuth();
+  return isAdmin ? <AdminConsole /> : <AdminGate />;
 }

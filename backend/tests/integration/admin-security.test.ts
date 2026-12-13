@@ -1,7 +1,11 @@
 import request from 'supertest';
+import bcrypt from 'bcrypt';
+import { authenticator } from 'otplib';
 import type { Express } from 'express';
 import { createApp } from '../../src/app';
 import { prisma } from '../../src/db/prisma';
+import { decryptSecret } from '../../src/common/utils/crypto';
+import { createAdminAccount } from '../../src/modules/admin-auth/admin-auth.service';
 import {
   adminAuthHeaders,
   adminCookieFor,
@@ -116,6 +120,7 @@ describe('POST /api/admin/auth/login (TOTP)', () => {
     expect(locked.status).toBe(429);
     expect(locked.body.error.code).toBe('TOO_MANY_ATTEMPTS');
     expect(await prisma.adminSession.count()).toBe(0);
+    expect(await prisma.adminAuditLog.count({ where: { action: 'ADMIN_LOGIN_FAILED' } })).toBe(6);
   });
 });
 
@@ -266,6 +271,25 @@ describe('admin cookie sessions', () => {
     expect(session?.revokedAt).not.toBeNull();
   });
 
+  it('does not report logout success when session revocation fails', async () => {
+    const admin = await createAdminWithTotp();
+    const headers = await adminAuthHeaders(admin.user);
+    const updateMany = jest
+      .spyOn(prisma.adminSession, 'updateMany')
+      .mockRejectedValueOnce(new Error('database unavailable'));
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    try {
+      const response = await request(app).post('/api/admin/auth/logout').set(headers);
+
+      expect(response.status).toBe(500);
+      expect(String(response.headers['set-cookie']?.[0])).toContain('sp_admin=;');
+    } finally {
+      updateMany.mockRestore();
+      consoleError.mockRestore();
+    }
+  });
+
   it('validates :id as a UUID', async () => {
     const admin = await createAdminWithTotp();
     const headers = await adminAuthHeaders(admin.user);
@@ -321,6 +345,39 @@ describe('admin audit log', () => {
     );
     expect(actions.every((entry) => entry.entityType === 'Event')).toBe(true);
     expect(actions.find((entry) => entry.action === 'EVENT_CREATE')?.entityId).toBe(created.body.id);
+  });
+});
+
+describe('admin provisioning', () => {
+  it('rejects a password shorter than 12 characters', async () => {
+    await expect(
+      createAdminAccount({ email: 'short@example.com', password: 'Short@123' }),
+    ).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' });
+    expect(await prisma.user.count()).toBe(0);
+  });
+
+  it('hashes with bcrypt cost 12 and stores the TOTP secret encrypted', async () => {
+    const created = await createAdminAccount({
+      email: 'New.Admin@Example.com',
+      password: 'LongAdminPassword@123',
+    });
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: created.user.id } });
+
+    expect(user.email).toBe('new.admin@example.com');
+    expect(user.role).toBe('ADMIN');
+    expect(bcrypt.getRounds(user.passwordHash)).toBe(12);
+    expect(user.totpSecret).not.toBeNull();
+    expect(user.totpSecret).not.toContain(created.secret);
+    expect(decryptSecret(user.totpSecret!)).toBe(created.secret);
+    expect(created.otpauthUri).toContain('otpauth://totp/');
+    expect(authenticator.check(authenticator.generate(created.secret), created.secret)).toBe(true);
+  });
+
+  it('refuses to replace an existing account', async () => {
+    await createAdminWithTotp({ email: 'taken@example.com' });
+    await expect(
+      createAdminAccount({ email: 'taken@example.com', password: 'LongAdminPassword@123' }),
+    ).rejects.toMatchObject({ status: 400, code: 'VALIDATION_ERROR' });
   });
 });
 

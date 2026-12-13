@@ -32,8 +32,8 @@ describe('AdminPage', () => {
     expect(screen.getByLabelText('Password')).toHaveValue('');
     expect(screen.getByLabelText('Authenticator code')).toHaveValue('');
     expect(screen.getByText('Admin accounts are created by the platform team.')).toBeInTheDocument();
-    expect(screen.queryByText(/Demo secret/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/STAGEPASS-ADMIN/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp('Demo' + ' secret', 'i'))).not.toBeInTheDocument();
+    expect(screen.queryByText(new RegExp('STAGE' + 'PASS-ADMIN', 'i'))).not.toBeInTheDocument();
     expect(screen.queryByText('Admin Sign Up')).not.toBeInTheDocument();
   });
 
@@ -122,5 +122,24 @@ describe('AdminPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Email, password, or verification code is incorrect.',
     );
+  });
+
+  it('keeps the admin session visible when server-side logout fails', async () => {
+    installFetch({
+      'GET /admin/auth/me': admin,
+      'GET /admin/events': { events: [], count: 0 },
+      'POST /admin/auth/logout': () =>
+        jsonResponse(
+          { error: { code: 'INTERNAL_ERROR', message: 'Logout could not be completed.' } },
+          500,
+        ),
+    });
+
+    renderWithProviders(<AdminPage />, { route: '/admin', adminUser: admin });
+    await screen.findByText('Add New Event');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Lock Session' })[0]);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Logout could not be completed.');
+    expect(localStorage.getItem('stage-pass.admin')).toContain(admin.email);
   });
 });

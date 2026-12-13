@@ -1,6 +1,5 @@
 import bcrypt from 'bcrypt';
 import { PrismaClient } from '@prisma/client';
-import { env } from '../src/config/env';
 
 const prisma = new PrismaClient();
 
@@ -89,24 +88,8 @@ const DEMO_BOOKINGS = [
   { reference: 'TKT-7410', eventCode: 'FC-044', tickets: 1 },
 ];
 
-/** Seeds the admin, the demo customer, six events and three sample bookings. */
+/** Seeds the demo customer, six events and three sample bookings. */
 async function main(): Promise<void> {
-  if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) {
-    throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD must be set to seed the admin account.');
-  }
-
-  const passwordHash = await bcrypt.hash(env.ADMIN_PASSWORD, 10);
-  const admin = await prisma.user.upsert({
-    where: { email: env.ADMIN_EMAIL },
-    update: { passwordHash, role: 'ADMIN', name: env.ADMIN_NAME ?? 'Stage Pass Admin' },
-    create: {
-      name: env.ADMIN_NAME ?? 'Stage Pass Admin',
-      email: env.ADMIN_EMAIL,
-      passwordHash,
-      role: 'ADMIN',
-    },
-  });
-
   const customer = await prisma.user.upsert({
     where: { email: DEMO_CUSTOMER.email },
     update: {
@@ -156,7 +139,7 @@ async function main(): Promise<void> {
 
   // eslint-disable-next-line no-console
   console.log(
-    `Seeded admin ${admin.email}, customer ${customer.email} and ${DEMO_EVENTS.length} demo events.`,
+    `Seeded customer ${customer.email} and ${DEMO_EVENTS.length} demo events. Admins are created with npm run create-admin.`,
   );
 }
 

@@ -10,6 +10,6 @@ export const registerController = asyncHandler(async (req: Request, res: Respons
 
 /** Handles `POST /api/auth/login`. */
 export const loginController = asyncHandler(async (req: Request, res: Response) => {
-  const result = await loginUser(req.body);
+  const result = await loginUser(req.body, { ip: req.ip ?? null });
   res.status(200).json(result);
 });

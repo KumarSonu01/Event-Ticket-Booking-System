@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { RequireCustomer, RequireRole } from './guards';
 import { admin, customer, renderWithProviders } from '../test/utils';
+
+afterEach(() => {
+  localStorage.clear();
+});
 
 describe('route guards', () => {
   it('sends anonymous visitors to the sign-in screen', () => {
@@ -39,7 +43,7 @@ describe('route guards', () => {
         </Route>
         <Route path="/admin" element={<p>Admin console</p>} />
       </Routes>,
-      { route: '/my-bookings', user: admin },
+      { route: '/my-bookings', adminUser: admin },
     );
     expect(screen.getByText('Admin console')).toBeInTheDocument();
   });
@@ -61,5 +65,15 @@ describe('route guards', () => {
     );
     expect(screen.getByText('403 FORBIDDEN')).toBeInTheDocument();
     expect(screen.queryByText('Admin workspace')).not.toBeInTheDocument();
+  });
+
+  it('lets a cookie-backed admin session through the admin guard', () => {
+    renderWithProviders(
+      <RequireRole role="ADMIN">
+        <p>Admin workspace</p>
+      </RequireRole>,
+      { adminUser: admin },
+    );
+    expect(screen.getByText('Admin workspace')).toBeInTheDocument();
   });
 });

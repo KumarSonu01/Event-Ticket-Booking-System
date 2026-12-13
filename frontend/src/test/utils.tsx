@@ -66,6 +66,7 @@ export function renderWithProviders(
   ui: ReactElement,
   { route = '/', user, adminUser }: { route?: string; user?: User; adminUser?: User } = {},
 ): RenderResult {
+  localStorage.clear();
   if (user) {
     localStorage.setItem('stage-pass.session', JSON.stringify({ token: 'test-token', user }));
   }

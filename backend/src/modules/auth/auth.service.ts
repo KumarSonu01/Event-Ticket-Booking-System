@@ -2,11 +2,18 @@ import bcrypt from 'bcrypt';
 import type { User } from '@prisma/client';
 import { prisma } from '../../db/prisma';
 import { ApiError } from '../../common/errors';
-import { env } from '../../config/env';
 import { signAuthToken } from '../../common/utils/jwt';
+import {
+  assertLoginAllowed,
+  clearLoginFailures,
+  recordLoginFailure,
+} from '../../common/utils/login-attempts';
 import type { LoginInput, RegisterInput } from './auth.schemas';
 
 const BCRYPT_ROUNDS = 10;
+
+/** Comparison hash used to keep unknown-email responses timing-safe. */
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync('stage-pass-dummy-password', 10);
 
 /** Public representation of a user (never includes the password hash). */
 export interface PublicUser {
@@ -68,22 +75,26 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
 }
 
 /**
- * Authenticates a user. Login failures always return the same message so the
- * API never reveals whether an email exists.
+ * Authenticates a customer. Admin accounts are refused here (they must use the
+ * TOTP pipeline), and every failure counts toward the email-plus-IP lockout.
+ * The same message is returned for unknown emails and wrong passwords.
  */
-export async function loginUser(input: LoginInput): Promise<AuthResult> {
-  const user = await prisma.user.findUnique({ where: { email: input.email } });
-  const passwordMatches = user ? await bcrypt.compare(input.password, user.passwordHash) : false;
+export async function loginUser(
+  input: LoginInput,
+  meta: { ip: string | null },
+): Promise<AuthResult> {
+  await assertLoginAllowed('customer', input.email, meta.ip);
 
-  if (!user || !passwordMatches) {
+  const user = await prisma.user.findUnique({ where: { email: input.email } });
+  const passwordHash = user?.role === 'CUSTOMER' ? user.passwordHash : DUMMY_PASSWORD_HASH;
+  const passwordMatches = await bcrypt.compare(input.password, passwordHash);
+
+  if (!user || user.role !== 'CUSTOMER' || !passwordMatches) {
+    await recordLoginFailure('customer', input.email, meta.ip);
     throw ApiError.unauthenticated('Email or password is incorrect.');
   }
 
-  if (user.role === 'ADMIN' && env.ADMIN_ACCESS_CODE) {
-    if (input.accessCode !== env.ADMIN_ACCESS_CODE) {
-      throw ApiError.unauthenticated('Admin access code is incorrect.');
-    }
-  }
+  await clearLoginFailures('customer', input.email, meta.ip);
 
   return {
     token: signAuthToken({ sub: user.id, role: user.role, email: user.email }),

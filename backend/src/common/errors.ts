@@ -10,6 +10,8 @@ export type ApiErrorCode =
   | 'ALREADY_CANCELLED'
   | 'EVENT_HAS_BOOKINGS'
   | 'INVALID_TICKET_COUNT'
+  | 'TOO_MANY_ATTEMPTS'
+  | 'CSRF_FAILED'
   | 'INTERNAL_ERROR';
 
 /** A field-level validation detail. */

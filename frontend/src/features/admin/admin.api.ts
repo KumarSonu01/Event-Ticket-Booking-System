@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch, toQuery } from '../../shared/api';
+import { adminFetch, toQuery } from '../../shared/api';
 import type { Event, EventCategory, EventLayout, EventSearchFilters } from '../../shared/types';
 
 /** Payload used to create an event from the organiser console. */
@@ -18,21 +18,25 @@ export interface CreateEventPayload {
 /** Fields the organiser console can change on an existing event. */
 export type UpdateEventPayload = Partial<CreateEventPayload>;
 
-/** Lists every event, including past and sold-out ones. */
+/**
+ * Lists every event, including past and sold-out ones. All admin calls go
+ * through the cookie-authenticated client, which adds credentials and the
+ * anti-CSRF header.
+ */
 export function fetchAllEvents(filters: Pick<EventSearchFilters, 'name' | 'venue' | 'category'> = {}) {
-  return apiFetch<{ events: Event[]; count: number }>(
+  return adminFetch<{ events: Event[]; count: number }>(
     `/admin/events${toQuery(filters as Record<string, string | undefined>)}`,
   );
 }
 
 /** Publishes a new event. */
 export function createEvent(payload: CreateEventPayload): Promise<Event> {
-  return apiFetch<Event>('/events', { method: 'POST', body: JSON.stringify(payload) });
+  return adminFetch<Event>('/events', { method: 'POST', body: JSON.stringify(payload) });
 }
 
 /** Updates an event. */
 export function updateEvent(id: string, payload: UpdateEventPayload): Promise<Event> {
-  return apiFetch<Event>(`/events/${encodeURIComponent(id)}`, {
+  return adminFetch<Event>(`/events/${encodeURIComponent(id)}`, {
     method: 'PUT',
     body: JSON.stringify(payload),
   });
@@ -40,12 +44,12 @@ export function updateEvent(id: string, payload: UpdateEventPayload): Promise<Ev
 
 /** Deletes an event. */
 export function deleteEvent(id: string): Promise<void> {
-  return apiFetch<void>(`/events/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  return adminFetch<void>(`/events/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 /** Adds seats to the live inventory. */
 export function addSeats(id: string, seats: number): Promise<Event> {
-  return apiFetch<Event>(`/events/${encodeURIComponent(id)}/add-seats`, {
+  return adminFetch<Event>(`/events/${encodeURIComponent(id)}/add-seats`, {
     method: 'POST',
     body: JSON.stringify({ seats }),
   });
