@@ -245,7 +245,7 @@ function CreateEventForm({
 
   return (
     <Card className="p-gutter-lg flex flex-col gap-gutter-md">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-light-outline-variant pb-gutter-sm">
         <h2 className="font-headline text-headline-sm text-light-on-surface">Add New Event</h2>
         <p className="font-body text-label-md text-light-on-surface-variant">
           Publishes immediately to Stage Pass
@@ -547,6 +547,61 @@ function ManageEvents({
   );
 }
 
+/** Left-column access card shown once an admin session is verified. */
+function AdminSessionCard({ email, onLock }: { email?: string; onLock: () => void }): JSX.Element {
+  return (
+    <Card className="p-gutter-lg flex flex-col gap-gutter-md">
+      <div className="flex items-center gap-gutter-sm border-b border-light-outline-variant pb-gutter-sm">
+        <Icon name="key" className="text-headline-sm text-light-primary" />
+        <div>
+          <h2 className="font-headline text-headline-sm text-light-on-surface">Admin Access Gate</h2>
+          <p className="font-body text-label-md text-light-on-surface-variant">
+            Secret code verified by the API
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 bg-neutral-canvas p-gutter-xs rounded border border-light-outline-variant">
+        <span className="py-gutter-xs rounded bg-card-white text-light-primary font-body text-label-lg shadow-sm text-center">
+          Admin Sign In
+        </span>
+        <span className="py-gutter-xs rounded text-light-on-surface-variant font-body text-label-lg text-center">
+          Admin Sign Up
+        </span>
+      </div>
+
+      <div className="rounded border border-light-tertiary-container/40 bg-light-tertiary-container/10 p-gutter-sm flex flex-col gap-gutter-xs">
+        <p className="inline-flex items-center gap-gutter-xs font-body text-label-lg text-light-on-surface">
+          <Icon name="verified_user" className="text-light-tertiary" />
+          Admin session unlocked
+        </p>
+        <p className="font-body text-label-md text-light-on-surface-variant break-words">
+          Signed in as {email}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        onClick={onLock}
+        className="w-full inline-flex items-center justify-center gap-gutter-xs bg-card-white hover:bg-light-surface-container-low text-light-primary border border-light-primary py-gutter-sm rounded font-body text-label-lg transition-colors"
+      >
+        <Icon name="lock" />
+        Lock Session
+      </button>
+
+      <div className="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-xs">
+        <p className="font-body text-label-md text-light-on-surface-variant">
+          Demo secret: <span className="font-mono text-light-primary">STAGEPASS-ADMIN-2026</span>
+        </p>
+        <p className="font-body text-label-md text-light-on-surface-variant">
+          Admin accounts are provisioned only by the server seed script. Public sign-up always
+          creates a customer.
+        </p>
+      </div>
+    </Card>
+  );
+}
+
 /** Organiser console: gate, stats, create form and event management table. */
 function AdminConsole(): JSX.Element {
   const { user, logout } = useAuth();
@@ -659,7 +714,7 @@ function AdminConsole(): JSX.Element {
               logout();
               setNotice(null);
             }}
-            className="inline-flex items-center gap-gutter-xs bg-card-white hover:bg-light-surface-container-low text-light-primary border border-light-outline-variant px-gutter-md py-gutter-xs rounded font-body text-label-md"
+            className="inline-flex items-center gap-gutter-xs bg-card-white hover:bg-light-surface-container-low text-light-primary border border-light-primary px-gutter-md py-gutter-xs rounded font-body text-label-lg transition-colors shrink-0"
           >
             <Icon name="lock" />
             Lock Session
@@ -670,26 +725,33 @@ function AdminConsole(): JSX.Element {
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
-        {[
-          { label: 'Listed Events', value: events.length, icon: 'event' },
-          { label: 'Total Open Seats', value: openSeats, icon: 'event_seat' },
-          { label: 'Sold Out / Closed', value: closed, icon: 'block' },
-        ].map((stat) => (
-          <Card key={stat.label} className="p-gutter-lg flex items-center justify-between">
-            <div>
-              <p className="font-body text-label-md text-light-on-surface-variant">{stat.label}</p>
-              <p className="font-headline text-headline-lg text-light-on-surface tabular-nums">
-                {stat.value}
-              </p>
-            </div>
-            <Icon name={stat.icon} className="text-headline-lg text-light-primary" />
-          </Card>
-        ))}
-      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+        <aside className="lg:col-span-4">
+          <AdminSessionCard
+            email={user?.email}
+            onLock={() => {
+              logout();
+              setNotice(null);
+            }}
+          />
+        </aside>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-        <div className="lg:col-span-8 flex flex-col gap-gutter-lg">
+        <section className="lg:col-span-8 flex flex-col gap-gutter-lg">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+            {[
+              { label: 'Listed Events', value: events.length },
+              { label: 'Total Open Seats', value: openSeats },
+              { label: 'Sold Out / Closed', value: closed },
+            ].map((stat) => (
+              <Card key={stat.label} className="p-gutter-md">
+                <p className="font-body text-label-md text-light-on-surface-variant">{stat.label}</p>
+                <p className="font-headline text-headline-lg text-light-on-surface tabular-nums mt-gutter-xs">
+                  {stat.value}
+                </p>
+              </Card>
+            ))}
+          </div>
+
           <CreateEventForm busy={create.isPending} onPublish={publish} />
           {isPending ? (
             <p className="font-body text-body-md text-light-on-surface-variant">Loading events…</p>
@@ -701,33 +763,7 @@ function AdminConsole(): JSX.Element {
               onDelete={setDeleting}
             />
           )}
-        </div>
-
-        <aside className="lg:col-span-4 flex flex-col gap-gutter-lg">
-          <Card className="p-gutter-lg flex flex-col gap-gutter-md">
-            <h2 className="font-headline text-headline-sm text-light-on-surface">
-              Session &amp; Guardrails
-            </h2>
-            <ul className="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
-              <li className="flex items-start gap-gutter-sm">
-                <Icon name="verified_user" className="text-title-md text-light-tertiary" />
-                Signed in as {user?.email}
-              </li>
-              <li className="flex items-start gap-gutter-sm">
-                <Icon name="key" className="text-title-md text-light-tertiary" />
-                Access code checked by the API, never in the browser.
-              </li>
-              <li className="flex items-start gap-gutter-sm">
-                <Icon name="lock" className="text-title-md text-light-tertiary" />
-                Customers cannot reach admin endpoints (403).
-              </li>
-              <li className="flex items-start gap-gutter-sm">
-                <Icon name="warning" className="text-title-md text-warning" />
-                Events with confirmed bookings return 409 on delete.
-              </li>
-            </ul>
-          </Card>
-        </aside>
+        </section>
       </div>
 
       {editing ? (
