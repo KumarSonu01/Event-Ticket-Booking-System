@@ -28,13 +28,13 @@ export function App(): JSX.Element {
         <Route path="/login" element={<LoginPage />} />
 
         <Route element={<CustomerLayout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/events" element={<EventsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
         </Route>
 
         <Route element={<RequireCustomer />}>
           <Route element={<CustomerLayout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/events" element={<EventsPage />} />
             <Route path="/book/:eventId" element={<BookPage />} />
             <Route path="/my-bookings" element={<MyBookingsPage />} />
             <Route path="/profile" element={<ProfilePage />} />
