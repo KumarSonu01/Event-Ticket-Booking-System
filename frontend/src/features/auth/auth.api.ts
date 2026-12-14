@@ -8,9 +8,7 @@ export interface LoginPayload {
 }
 
 /** Payload accepted by the dedicated administrator login endpoint. */
-export interface AdminLoginPayload extends LoginPayload {
-  totpCode: string;
-}
+export type AdminLoginPayload = LoginPayload;
 
 /** Payload accepted by customer registration. `role` is never sent. */
 export interface RegisterPayload {

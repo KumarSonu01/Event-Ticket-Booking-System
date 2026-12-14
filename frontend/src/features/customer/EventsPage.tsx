@@ -26,6 +26,7 @@ export function EventsPage(): JSX.Element {
 
   const category = searchParams.get('category') ?? '';
   const events = filterByLayout(data?.events ?? [], layout);
+  const hasActiveFilters = Object.keys(filters).length > 0 || layout !== 'ALL';
 
   function selectCategory(next: string): void {
     const params = new URLSearchParams(searchParams);
@@ -116,7 +117,9 @@ export function EventsPage(): JSX.Element {
       ) : events.length === 0 ? (
         <div className="bg-card-white rounded-md border border-light-outline-variant p-gutter-xl text-center">
           <p className="font-body text-body-md text-light-on-surface-variant">
-            No events match these filters yet.
+            {hasActiveFilters
+              ? 'No events match these filters yet.'
+              : 'No events yet. Check back soon.'}
           </p>
         </div>
       ) : (
