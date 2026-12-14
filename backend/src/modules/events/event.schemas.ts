@@ -17,6 +17,7 @@ export const createEventSchema = z
     name: z.string().trim().min(1, 'Event title is required.').max(200),
     headliner: z.string().trim().max(200).optional().nullable(),
     venue: z.string().trim().min(1, 'Venue is required.').max(200),
+    description: z.string().trim().max(5000).optional().nullable(),
     category: categoryEnum,
     layout: layoutEnum,
     dateTime: isoDateTime,
@@ -26,7 +27,10 @@ export const createEventSchema = z
   .strict();
 
 /** Schema for partially updating an event. */
-export const updateEventSchema = createEventSchema.partial().strict();
+export const updateEventSchema = createEventSchema
+  .partial()
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, 'At least one event field must be provided.');
 
 /** Schema for `POST /api/events/:id/add-seats`. */
 export const addSeatsSchema = z
@@ -34,6 +38,9 @@ export const addSeatsSchema = z
     seats: z.number().int('Seats must be a whole number.').min(1, 'Seats must be at least 1.'),
   })
   .strict();
+
+/** Schema for UUID event path parameters. */
+export const eventIdParamsSchema = z.object({ id: z.string().uuid() }).strict();
 
 const dateOnly = z.string().refine(
   (value) => parseDateOnlyToKolkataStart(value) !== null,

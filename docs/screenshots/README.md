@@ -21,8 +21,9 @@ Playwright at the same two viewports:
   and `desktop-admin-locked`.
 - `mobile-*` equivalents for each customer screen plus the unlocked admin view.
 
-The demo customer is `aarav.sharma@stagepass.in` / `StagePass123!`; the demo admin
-is `admin@stagepass.in` / `Admin@12345` with access code `STAGEPASS-ADMIN-2026`.
+The current admin flow uses privately provisioned per-admin credentials and a
+TOTP authenticator. Historical screenshots are visual references only; no
+credentials should be inferred from them.
 
 ## `fidelity/`
 

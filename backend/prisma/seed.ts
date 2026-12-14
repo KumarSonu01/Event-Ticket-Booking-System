@@ -4,14 +4,6 @@ import { env } from '../src/config/env';
 
 const prisma = new PrismaClient();
 
-/** Demo customer that owns the sample bookings. */
-const DEMO_CUSTOMER = {
-  name: 'Aarav Sharma',
-  email: 'aarav.sharma@stagepass.in',
-  password: 'StagePass123!',
-  age: 26,
-};
-
 /** Reference events mirrored from the Stitch design screens. */
 const DEMO_EVENTS = [
   {
@@ -89,39 +81,8 @@ const DEMO_BOOKINGS = [
   { reference: 'TKT-7410', eventCode: 'FC-044', tickets: 1 },
 ];
 
-/** Seeds the admin, the demo customer, six events and three sample bookings. */
+/** Seeds sample events and, when configured, a demo customer and bookings. */
 async function main(): Promise<void> {
-  if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) {
-    throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD must be set to seed the admin account.');
-  }
-
-  const passwordHash = await bcrypt.hash(env.ADMIN_PASSWORD, 10);
-  const admin = await prisma.user.upsert({
-    where: { email: env.ADMIN_EMAIL },
-    update: { passwordHash, role: 'ADMIN', name: env.ADMIN_NAME ?? 'Stage Pass Admin' },
-    create: {
-      name: env.ADMIN_NAME ?? 'Stage Pass Admin',
-      email: env.ADMIN_EMAIL,
-      passwordHash,
-      role: 'ADMIN',
-    },
-  });
-
-  const customer = await prisma.user.upsert({
-    where: { email: DEMO_CUSTOMER.email },
-    update: {
-      name: DEMO_CUSTOMER.name,
-      age: DEMO_CUSTOMER.age,
-      passwordHash: await bcrypt.hash(DEMO_CUSTOMER.password, 10),
-    },
-    create: {
-      name: DEMO_CUSTOMER.name,
-      email: DEMO_CUSTOMER.email,
-      age: DEMO_CUSTOMER.age,
-      passwordHash: await bcrypt.hash(DEMO_CUSTOMER.password, 10),
-    },
-  });
-
   for (const event of DEMO_EVENTS) {
     await prisma.event.upsert({
       where: { eventCode: event.eventCode },
@@ -130,34 +91,65 @@ async function main(): Promise<void> {
     });
   }
 
-  for (const booking of DEMO_BOOKINGS) {
-    const event = await prisma.event.findUnique({ where: { eventCode: booking.eventCode } });
-    if (!event) continue;
-    await prisma.booking.upsert({
-      where: { reference: booking.reference },
+  const demoValues = [
+    env.DEMO_CUSTOMER_NAME,
+    env.DEMO_CUSTOMER_EMAIL,
+    env.DEMO_CUSTOMER_PASSWORD,
+  ];
+  const configuredValues = demoValues.filter(Boolean).length;
+  if (configuredValues !== 0 && configuredValues !== demoValues.length) {
+    throw new Error('Set all DEMO_CUSTOMER_* variables together, or leave them all unset.');
+  }
+
+  let bookingCount = 0;
+  if (configuredValues === demoValues.length) {
+    const email = env.DEMO_CUSTOMER_EMAIL!;
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing && existing.role !== 'CUSTOMER') {
+      throw new Error('The configured demo customer email belongs to a non-customer account.');
+    }
+
+    const customer = await prisma.user.upsert({
+      where: { email },
       update: {
-        userId: customer.id,
-        eventId: event.id,
-        tickets: booking.tickets,
-        totalPriceCents: event.priceCents * booking.tickets,
-        status: 'CONFIRMED',
-        cancelledAt: null,
+        name: env.DEMO_CUSTOMER_NAME!,
+        passwordHash: await bcrypt.hash(env.DEMO_CUSTOMER_PASSWORD!, 10),
       },
       create: {
-        reference: booking.reference,
-        userId: customer.id,
-        eventId: event.id,
-        tickets: booking.tickets,
-        totalPriceCents: event.priceCents * booking.tickets,
-        status: 'CONFIRMED',
+        name: env.DEMO_CUSTOMER_NAME!,
+        email,
+        passwordHash: await bcrypt.hash(env.DEMO_CUSTOMER_PASSWORD!, 10),
       },
     });
+
+    for (const booking of DEMO_BOOKINGS) {
+      const event = await prisma.event.findUnique({ where: { eventCode: booking.eventCode } });
+      if (!event) continue;
+      await prisma.booking.upsert({
+        where: { reference: booking.reference },
+        update: {
+          userId: customer.id,
+          eventId: event.id,
+          tickets: booking.tickets,
+          totalPriceCents: event.priceCents * booking.tickets,
+          status: 'CONFIRMED',
+          cancelledAt: null,
+        },
+        create: {
+          reference: booking.reference,
+          userId: customer.id,
+          eventId: event.id,
+          tickets: booking.tickets,
+          totalPriceCents: event.priceCents * booking.tickets,
+          status: 'CONFIRMED',
+        },
+      });
+      bookingCount += 1;
+    }
   }
 
   // eslint-disable-next-line no-console
-  console.log(
-    `Seeded admin ${admin.email}, customer ${customer.email} and ${DEMO_EVENTS.length} demo events.`,
-  );
+  console.log(`Seeded ${DEMO_EVENTS.length} demo events and ${bookingCount} bookings.`);
 }
 
 main()

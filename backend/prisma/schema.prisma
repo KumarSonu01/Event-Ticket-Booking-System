@@ -34,15 +34,18 @@ enum BookingStatus {
 }
 
 model User {
-  id            String    @id @default(uuid())
-  name          String
-  email         String    @unique
-  passwordHash  String
-  role          Role      @default(CUSTOMER)
-  age           Int?
-  avatarDataUrl String?
-  createdAt     DateTime  @default(now())
-  bookings      Booking[]
+  id                 String           @id @default(uuid())
+  name               String
+  email              String           @unique
+  passwordHash       String
+  role               Role             @default(CUSTOMER)
+  age                Int?
+  avatarDataUrl      String?
+  encryptedTotpSecret String?
+  createdAt          DateTime         @default(now())
+  bookings           Booking[]
+  adminSessions      AdminSession[]
+  adminAuditLogs     AdminAuditLog[]
 }
 
 model Event {
@@ -51,11 +54,13 @@ model Event {
   name           String
   headliner      String?
   venue          String
+  description    String?
   category       Category
   layout         Layout
   dateTime       DateTime  @db.Timestamptz(6)
   priceCents     Int
   seatsAvailable Int       @default(0)
+  archivedAt     DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   bookings       Booking[]
@@ -78,4 +83,36 @@ model Booking {
   event           Event         @relation(fields: [eventId], references: [id])
 
   @@index([userId])
+}
+
+model AdminSession {
+  id        String    @id
+  adminId   String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  admin     User      @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, expiresAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid())
+  adminId    String?
+  action     String
+  entityType String?
+  entityId   String?
+  ip         String
+  createdAt  DateTime @default(now())
+  admin      User?    @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([adminId, createdAt])
+}
+
+model LoginAttempt {
+  key             String   @id
+  failures        Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  lockedUntil     DateTime?
+  updatedAt       DateTime @updatedAt
 }

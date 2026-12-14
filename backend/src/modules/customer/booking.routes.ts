@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { requireAuth, requireRole } from '../../common/middleware/auth';
 import { validate } from '../../common/middleware/validate';
+import { bookingIdParamsSchema, emptyBodySchema, emptyQuerySchema } from '../../common/validation.schemas';
+import { eventIdParamsSchema } from '../events/event.schemas';
 import { bookTicketsSchema } from './booking.schemas';
 import {
   bookTicketsController,
@@ -19,8 +21,22 @@ export const customerBookingRouter = Router();
 customerBookingRouter.post(
   '/events/:id/book',
   ...customerOnly,
+  validate(emptyQuerySchema, 'query'),
+  validate(eventIdParamsSchema, 'params'),
   validate(bookTicketsSchema),
   bookTicketsController,
 );
-customerBookingRouter.get('/bookings/me', ...customerOnly, myBookingsController);
-customerBookingRouter.post('/bookings/:id/cancel', ...customerOnly, cancelBookingController);
+customerBookingRouter.get(
+  '/bookings/me',
+  ...customerOnly,
+  validate(emptyQuerySchema, 'query'),
+  myBookingsController,
+);
+customerBookingRouter.post(
+  '/bookings/:id/cancel',
+  ...customerOnly,
+  validate(emptyQuerySchema, 'query'),
+  validate(emptyBodySchema),
+  validate(bookingIdParamsSchema, 'params'),
+  cancelBookingController,
+);

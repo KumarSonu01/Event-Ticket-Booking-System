@@ -1,7 +1,11 @@
 import type { ApiErrorBody, ApiFieldDetail } from './types';
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
+const API_URL = import.meta.env.VITE_API_URL;
 const SESSION_KEY = 'stage-pass.session';
+
+if (!API_URL) {
+  throw new Error('VITE_API_URL must be configured for the frontend.');
+}
 
 /** Error thrown by the API client, preserving the server error code. */
 export class ApiError extends Error {
@@ -62,10 +66,17 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
+  if (init.method && !['GET', 'HEAD', 'OPTIONS'].includes(init.method.toUpperCase())) {
+    headers.set('X-Requested-With', 'Stage-Pass');
+  }
 
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, { ...init, headers });
+    response = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers,
+      credentials: 'include',
+    });
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the Stage Pass API.');
   }

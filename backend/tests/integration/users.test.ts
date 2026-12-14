@@ -1,4 +1,5 @@
 import request from 'supertest';
+import sharp from 'sharp';
 import type { Express } from 'express';
 import { createApp } from '../../src/app';
 import { prisma } from '../../src/db/prisma';
@@ -118,10 +119,18 @@ describe('POST /api/users/me/password', () => {
 });
 
 describe('PUT /api/users/me/avatar', () => {
-  const validPng = `data:image/png;base64,${Buffer.from('small-png').toString('base64')}`;
+  async function createPngDataUrl(): Promise<string> {
+    const bytes = await sharp({
+      create: { width: 1, height: 1, channels: 3, background: { r: 0, g: 0, b: 0 } },
+    })
+      .png()
+      .toBuffer();
+    return `data:image/png;base64,${bytes.toString('base64')}`;
+  }
 
   it('stores a supported image data URL', async () => {
     const user = await createUser();
+    const validPng = await createPngDataUrl();
     const response = await request(app)
       .put('/api/users/me/avatar')
       .set('Authorization', `Bearer ${tokenFor(user)}`)
@@ -140,6 +149,16 @@ describe('PUT /api/users/me/avatar', () => {
       .put('/api/users/me/avatar')
       .set('Authorization', `Bearer ${tokenFor(user)}`)
       .send({ dataUrl });
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects image data whose bytes do not decode as the declared format', async () => {
+    const user = await createUser();
+    const response = await request(app)
+      .put('/api/users/me/avatar')
+      .set('Authorization', `Bearer ${tokenFor(user)}`)
+      .send({ dataUrl: `data:image/png;base64,${Buffer.from('not-an-image').toString('base64')}` });
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });

@@ -6,6 +6,7 @@ import {
   createBooking,
   createEvent,
   createUser,
+  adminSessionHeaders,
   eventData,
   resetDatabase,
   tokenFor,
@@ -34,15 +35,21 @@ describe('event writes are admin-only', () => {
     const admin = await createUser({ role: 'ADMIN' });
     const payload = {
       ...eventData(),
+      description: 'An event description',
       dateTime: futureIso(),
     };
     const response = await request(app)
       .post('/api/events')
-      .set('Authorization', `Bearer ${tokenFor(admin)}`)
+      .set(await adminSessionHeaders(admin))
       .send(payload);
 
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({ eventCode: payload.eventCode, seatsAvailable: 40 });
+    const saved = await prisma.event.findUnique({ where: { id: response.body.id } });
+    expect(saved).toMatchObject({
+      eventCode: payload.eventCode,
+      description: payload.description ?? null,
+    });
   });
 
   it('rejects a duplicate event code with 409 DUPLICATE_EVENT_CODE', async () => {
@@ -50,7 +57,7 @@ describe('event writes are admin-only', () => {
     await createEvent({ eventCode: 'SP-777' });
     const response = await request(app)
       .post('/api/events')
-      .set('Authorization', `Bearer ${tokenFor(admin)}`)
+      .set(await adminSessionHeaders(admin))
       .send({ ...eventData({ eventCode: 'SP-777' }), dateTime: futureIso() });
 
     expect(response.status).toBe(409);
@@ -61,7 +68,7 @@ describe('event writes are admin-only', () => {
     const admin = await createUser({ role: 'ADMIN' });
     const response = await request(app)
       .post('/api/events')
-      .set('Authorization', `Bearer ${tokenFor(admin)}`)
+      .set(await adminSessionHeaders(admin))
       .send({ eventCode: 'X' });
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
@@ -131,7 +138,7 @@ describe('PUT /api/events/:id', () => {
     const event = await createEvent({ name: 'Old Name' });
     const response = await request(app)
       .put(`/api/events/${event.id}`)
-      .set('Authorization', `Bearer ${tokenFor(admin)}`)
+      .set(await adminSessionHeaders(admin))
       .send({ name: 'New Name', seatsAvailable: 12 });
 
     expect(response.status).toBe(200);
@@ -144,7 +151,7 @@ describe('PUT /api/events/:id', () => {
     const second = await createEvent({ eventCode: 'SP-BBB' });
     const response = await request(app)
       .put(`/api/events/${second.id}`)
-      .set('Authorization', `Bearer ${tokenFor(admin)}`)
+      .set(await adminSessionHeaders(admin))
       .send({ eventCode: 'SP-AAA' });
 
     expect(response.status).toBe(409);
@@ -156,11 +163,11 @@ describe('PUT /api/events/:id', () => {
     const event = await createEvent({ eventCode: 'SP-KEEP' });
     const keep = await request(app)
       .put(`/api/events/${event.id}`)
-      .set('Authorization', `Bearer ${tokenFor(admin)}`)
+      .set(await adminSessionHeaders(admin))
       .send({ eventCode: 'SP-KEEP' });
     const missing = await request(app)
       .put('/api/events/00000000-0000-0000-0000-000000000000')
-      .set('Authorization', `Bearer ${tokenFor(admin)}`)
+      .set(await adminSessionHeaders(admin))
       .send({ name: 'Nope' });
 
     expect(keep.status).toBe(200);
@@ -174,7 +181,7 @@ describe('DELETE /api/events/:id', () => {
     const event = await createEvent();
     const response = await request(app)
       .delete(`/api/events/${event.id}`)
-      .set('Authorization', `Bearer ${tokenFor(admin)}`);
+      .set(await adminSessionHeaders(admin));
     expect(response.status).toBe(204);
     expect(await prisma.event.findUnique({ where: { id: event.id } })).toBeNull();
   });
@@ -187,10 +194,49 @@ describe('DELETE /api/events/:id', () => {
 
     const response = await request(app)
       .delete(`/api/events/${event.id}`)
-      .set('Authorization', `Bearer ${tokenFor(admin)}`);
+      .set(await adminSessionHeaders(admin));
 
     expect(response.status).toBe(409);
     expect(response.body.error.code).toBe('EVENT_HAS_BOOKINGS');
+  });
+
+  it('archives an event with confirmed bookings without deleting their records', async () => {
+    const admin = await createUser({ role: 'ADMIN' });
+    const customer = await createUser();
+    const event = await createEvent();
+    const booking = await createBooking(customer.id, event.id);
+    const adminAuth = await adminSessionHeaders(admin);
+    const customerAuth = `Bearer ${tokenFor(customer)}`;
+
+    const deletion = await request(app)
+      .delete(`/api/events/${event.id}`)
+      .set(adminAuth);
+    const archive = await request(app)
+      .post(`/api/events/${event.id}/archive`)
+      .set(adminAuth);
+    const publicList = await request(app).get('/api/events').set('Authorization', customerAuth);
+    const publicDetails = await request(app)
+      .get(`/api/events/${event.id}`)
+      .set('Authorization', customerAuth);
+    const newBooking = await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set('Authorization', customerAuth)
+      .send({ tickets: 1 });
+
+    expect(deletion.status).toBe(409);
+    expect(deletion.body.error.code).toBe('EVENT_HAS_BOOKINGS');
+    expect(archive.status).toBe(200);
+    expect(archive.body.archivedAt).toEqual(expect.any(String));
+    expect(publicList.body.events).not.toContainEqual(expect.objectContaining({ id: event.id }));
+    expect(publicDetails.status).toBe(404);
+    expect(newBooking.status).toBe(409);
+    expect(newBooking.body.error.code).toBe('EVENT_ARCHIVED');
+    expect(await prisma.booking.findUnique({ where: { id: booking.id } })).not.toBeNull();
+    expect(
+      await prisma.adminAuditLog.count({
+        where: { adminId: admin.id, action: 'EVENT_ARCHIVE', entityId: event.id },
+      }),
+    ).toBe(1);
   });
 
   it('deletes cancelled bookings along with the event', async () => {
@@ -201,7 +247,7 @@ describe('DELETE /api/events/:id', () => {
 
     const response = await request(app)
       .delete(`/api/events/${event.id}`)
-      .set('Authorization', `Bearer ${tokenFor(admin)}`);
+      .set(await adminSessionHeaders(admin));
 
     expect(response.status).toBe(204);
     expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(0);
@@ -211,7 +257,7 @@ describe('DELETE /api/events/:id', () => {
     const admin = await createUser({ role: 'ADMIN' });
     const response = await request(app)
       .delete('/api/events/00000000-0000-0000-0000-000000000000')
-      .set('Authorization', `Bearer ${tokenFor(admin)}`);
+      .set(await adminSessionHeaders(admin));
     expect(response.status).toBe(404);
   });
 });
@@ -222,7 +268,7 @@ describe('POST /api/events/:id/add-seats', () => {
     const event = await createEvent({ seatsAvailable: 10 });
     const response = await request(app)
       .post(`/api/events/${event.id}/add-seats`)
-      .set('Authorization', `Bearer ${tokenFor(admin)}`)
+      .set(await adminSessionHeaders(admin))
       .send({ seats: 15 });
     expect(response.status).toBe(200);
     expect(response.body.seatsAvailable).toBe(25);
@@ -233,7 +279,7 @@ describe('POST /api/events/:id/add-seats', () => {
     const event = await createEvent();
     const response = await request(app)
       .post(`/api/events/${event.id}/add-seats`)
-      .set('Authorization', `Bearer ${tokenFor(admin)}`)
+      .set(await adminSessionHeaders(admin))
       .send({ seats });
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
@@ -243,7 +289,7 @@ describe('POST /api/events/:id/add-seats', () => {
     const admin = await createUser({ role: 'ADMIN' });
     const response = await request(app)
       .post('/api/events/00000000-0000-0000-0000-000000000000/add-seats')
-      .set('Authorization', `Bearer ${tokenFor(admin)}`)
+      .set(await adminSessionHeaders(admin))
       .send({ seats: 1 });
     expect(response.status).toBe(404);
   });
@@ -257,7 +303,7 @@ describe('GET /api/admin/events', () => {
 
     const response = await request(app)
       .get('/api/admin/events')
-      .set('Authorization', `Bearer ${tokenFor(admin)}`);
+      .set(await adminSessionHeaders(admin));
 
     expect(response.status).toBe(200);
     expect(response.body.count).toBe(2);
@@ -271,13 +317,13 @@ describe('GET /api/admin/events', () => {
 
     const byCode = await request(app)
       .get('/api/admin/events?name=SP-100')
-      .set('Authorization', `Bearer ${tokenFor(admin)}`);
+      .set(await adminSessionHeaders(admin));
     const byVenue = await request(app)
       .get('/api/admin/events?venue=club')
-      .set('Authorization', `Bearer ${tokenFor(admin)}`);
+      .set(await adminSessionHeaders(admin));
     const byCategory = await request(app)
       .get('/api/admin/events?category=COMEDY')
-      .set('Authorization', `Bearer ${tokenFor(admin)}`);
+      .set(await adminSessionHeaders(admin));
 
     expect(byCode.body.events).toHaveLength(1);
     expect(byCode.body.events[0].eventCode).toBe('SP-100');

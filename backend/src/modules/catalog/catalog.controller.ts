@@ -30,7 +30,7 @@ export const searchEventsController = asyncHandler(async (req: Request, res: Res
 /** Handles `GET /api/events/:id` â€” single event details for the booking page. */
 export const getEventController = asyncHandler(async (req: Request, res: Response) => {
   const event = await findEventById(String(req.params.id));
-  if (!event) {
+  if (!event || event.archivedAt) {
     throw ApiError.notFound('Event not found.');
   }
   res.status(200).json(event);

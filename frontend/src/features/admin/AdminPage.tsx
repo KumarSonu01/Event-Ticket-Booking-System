@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { loginAdmin } from '../auth/auth.api';
@@ -21,6 +21,7 @@ const EMPTY_FORM = {
   name: '',
   headliner: '',
   venue: '',
+  description: '',
   category: 'CONCERT' as EventCategory,
   layout: 'SEATED' as EventLayout,
   dateTime: '',
@@ -39,11 +40,11 @@ function toLocalInput(iso: string): string {
 }
 
 /** Locked access gate shown to visitors without an ADMIN session. */
-function AdminGate(): JSX.Element {
-  const { login } = useAuth();
+function AdminGate({ sessionError }: { sessionError: string | null }): JSX.Element {
+  const { loginAdmin: storeAdminSession } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [accessCode, setAccessCode] = useState('');
+  const [totpCode, setTotpCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,9 +57,9 @@ function AdminGate(): JSX.Element {
       const result = await loginAdmin({
         email: email.trim(),
         password,
-        accessCode: accessCode.trim(),
+        totpCode: totpCode.trim(),
       });
-      login(result);
+      storeAdminSession(result.user);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Could not unlock the admin console.');
     } finally {
@@ -73,8 +74,8 @@ function AdminGate(): JSX.Element {
           Organiser &amp; Admin Console
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant max-w-3xl">
-          Authenticate with your secret organiser code to create events, update details, remove
-          cancelled shows, and expand venue seats.
+          Sign in with your administrator credentials and authenticator code to manage events and
+          venue capacity.
         </p>
       </div>
 
@@ -87,20 +88,12 @@ function AdminGate(): JSX.Element {
                 Admin Access Gate
               </h2>
               <p className="font-body text-label-md text-light-on-surface-variant">
-                Secret code required for admin actions
+                Administrator credentials and TOTP required
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-gutter-xs bg-neutral-canvas p-gutter-xs rounded-md">
-            <span className="py-gutter-xs rounded bg-card-white text-light-primary font-body text-label-lg shadow-sm text-center">
-              Admin Sign In
-            </span>
-            <span className="py-gutter-xs rounded text-light-on-surface-variant font-body text-label-lg text-center">
-              Admin Sign Up
-            </span>
-          </div>
-
+          {sessionError ? <Alert tone="error">{sessionError}</Alert> : null}
           {error ? <Alert tone="error">{error}</Alert> : null}
 
           <form onSubmit={unlock} className="flex flex-col gap-gutter-md">
@@ -139,43 +132,36 @@ function AdminGate(): JSX.Element {
             </label>
 
             <label className="flex flex-col gap-gutter-xs">
-              <span className="font-body text-label-lg text-light-on-surface">Secret admin code</span>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  aria-label="Secret admin code"
-                  required
-                  value={accessCode}
-                  onChange={(event) => setAccessCode(event.target.value)}
-                  className="w-full rounded border-light-outline-variant bg-card-white pr-10 font-body text-body-md"
-                />
-                <span className="absolute right-gutter-sm top-1/2 -translate-y-1/2 text-light-on-surface-variant">
-                  <Icon name="visibility" />
-                </span>
-              </div>
+              <span className="font-body text-label-lg text-light-on-surface">
+                Authenticator code
+              </span>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                aria-label="Authenticator code"
+                required
+                value={totpCode}
+                onChange={(event) => setTotpCode(event.target.value.replace(/\D/g, ''))}
+                className="rounded border-light-outline-variant bg-card-white font-mono text-body-md"
+              />
             </label>
-
-            <p className="font-body text-label-md text-light-on-surface-variant">
-              Demo secret: <span className="font-mono text-light-on-surface">STAGEPASS-ADMIN-2026</span>
-            </p>
 
             <button
               type="submit"
               disabled={busy}
               className="w-full bg-light-primary hover:bg-light-primary-container text-light-on-primary py-gutter-sm rounded font-body text-label-lg disabled:opacity-60"
             >
-              {busy ? 'Verifying…' : 'Verify & Unlock Admin'}
+              {busy ? 'Signing in…' : 'Sign In'}
             </button>
           </form>
 
           <div className="border-t border-light-outline-variant pt-gutter-md">
             <h3 className="font-body text-label-lg text-light-on-surface">Need an admin account?</h3>
             <p className="font-body text-label-md text-light-on-surface-variant">
-              Admin accounts are provisioned only by the server seed script
-              (<span className="font-mono">npm run seed</span>) using
-              <span className="font-mono"> ADMIN_EMAIL</span>, <span className="font-mono">ADMIN_PASSWORD</span> and
-              <span className="font-mono"> ADMIN_ACCESS_CODE</span>. Public sign-up always creates a
-              customer.
+              Admin accounts are created by the platform team.
             </p>
           </div>
         </Card>
@@ -186,9 +172,9 @@ function AdminGate(): JSX.Element {
               Why a separate admin pipeline?
             </h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Customers and organisers use different routes, different guards and different API
-              permissions. The browser never compares the admin access code; it is verified by the
-              Stage Pass API before an ADMIN session is issued.
+              Customers use bearer-token authentication. Administrators use a short-lived,
+              HTTP-only cookie session with a mandatory authenticator code. All admin actions are
+              revalidated by the Stage Pass API.
             </p>
             <ul className="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
               {[
@@ -219,7 +205,7 @@ function CreateEventForm({
   onPublish,
 }: {
   busy: boolean;
-  onPublish: (payload: CreateEventPayload) => void;
+  onPublish: (payload: CreateEventPayload) => Promise<boolean>;
 }): JSX.Element {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
 
@@ -227,20 +213,23 @@ function CreateEventForm({
     setForm((current) => ({ ...current, [key]: value }));
   }
 
-  function submit(event: FormEvent<HTMLFormElement>): void {
+  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    onPublish({
+    const published = await onPublish({
       eventCode: form.eventCode.trim().toUpperCase(),
       name: form.name.trim(),
       headliner: form.headliner.trim() || undefined,
       venue: form.venue.trim(),
+      description: form.description.trim() || undefined,
       category: form.category,
       layout: form.layout,
       dateTime: new Date(form.dateTime).toISOString(),
       priceCents: Math.round(Number(form.price) * 100),
       seatsAvailable: Number(form.seats),
     });
-    setForm(EMPTY_FORM);
+    if (published) {
+      setForm(EMPTY_FORM);
+    }
   }
 
   return (
@@ -300,6 +289,16 @@ function CreateEventForm({
             required
             value={form.venue}
             onChange={(event) => update('venue', event.target.value)}
+            className="rounded border-light-outline-variant bg-card-white font-body text-body-md"
+          />
+        </Field>
+        <Field label="Description" htmlFor="event-description" className="sm:col-span-3">
+          <textarea
+            id="event-description"
+            rows={3}
+            maxLength={5000}
+            value={form.description}
+            onChange={(event) => update('description', event.target.value)}
             className="rounded border-light-outline-variant bg-card-white font-body text-body-md"
           />
         </Field>
@@ -368,11 +367,13 @@ function ManageEvents({
   onEdit,
   onSeats,
   onDelete,
+  onArchive,
 }: {
   events: Event[];
   onEdit: (event: Event) => void;
   onSeats: (event: Event, seats: number) => void;
   onDelete: (event: Event) => void;
+  onArchive: (event: Event) => void;
 }): JSX.Element {
   const [search, setSearch] = useState('');
   const [customSeats, setCustomSeats] = useState<Record<string, string>>({});
@@ -449,6 +450,9 @@ function ManageEvents({
                         <span className="font-body text-label-sm text-light-on-surface-variant">
                           {formatDateTime(event.dateTime)}
                         </span>
+                        {event.archivedAt ? (
+                          <span className="font-body text-label-sm text-light-error">Archived</span>
+                        ) : null}
                       </div>
                     </td>
                     <td className="py-gutter-sm px-gutter-md">
@@ -534,6 +538,15 @@ function ManageEvents({
                         >
                           Delete
                         </button>
+                        {!event.archivedAt ? (
+                          <button
+                            type="button"
+                            onClick={() => onArchive(event)}
+                            className="rounded px-gutter-sm py-gutter-xs font-body text-label-md text-light-on-surface-variant hover:bg-light-surface-container-low"
+                          >
+                            Archive
+                          </button>
+                        ) : null}
                       </div>
                     </td>
                   </tr>
@@ -547,7 +560,7 @@ function ManageEvents({
   );
 }
 
-/** Left-column access card shown once an admin session is verified. */
+/** Left-column status card shown once an admin session is verified. */
 function AdminSessionCard({ email, onLock }: { email?: string; onLock: () => void }): JSX.Element {
   return (
     <Card className="p-gutter-lg flex flex-col gap-gutter-md">
@@ -556,18 +569,9 @@ function AdminSessionCard({ email, onLock }: { email?: string; onLock: () => voi
         <div>
           <h2 className="font-headline text-headline-sm text-light-on-surface">Admin Access Gate</h2>
           <p className="font-body text-label-md text-light-on-surface-variant">
-            Secret code verified by the API
+            Cookie session verified by the API
           </p>
         </div>
-      </div>
-
-      <div className="grid grid-cols-2 bg-neutral-canvas p-gutter-xs rounded border border-light-outline-variant">
-        <span className="py-gutter-xs rounded bg-card-white text-light-primary font-body text-label-lg shadow-sm text-center">
-          Admin Sign In
-        </span>
-        <span className="py-gutter-xs rounded text-light-on-surface-variant font-body text-label-lg text-center">
-          Admin Sign Up
-        </span>
       </div>
 
       <div className="rounded border border-light-tertiary-container/40 bg-light-tertiary-container/10 p-gutter-sm flex flex-col gap-gutter-xs">
@@ -591,11 +595,7 @@ function AdminSessionCard({ email, onLock }: { email?: string; onLock: () => voi
 
       <div className="border-t border-light-outline-variant pt-gutter-md flex flex-col gap-gutter-xs">
         <p className="font-body text-label-md text-light-on-surface-variant">
-          Demo secret: <span className="font-mono text-light-primary">STAGEPASS-ADMIN-2026</span>
-        </p>
-        <p className="font-body text-label-md text-light-on-surface-variant">
-          Admin accounts are provisioned only by the server seed script. Public sign-up always
-          creates a customer.
+          Admin accounts are created by the platform team.
         </p>
       </div>
     </Card>
@@ -604,30 +604,53 @@ function AdminSessionCard({ email, onLock }: { email?: string; onLock: () => voi
 
 /** Organiser console: gate, stats, create form and event management table. */
 function AdminConsole(): JSX.Element {
-  const { user, logout } = useAuth();
-  const { data, isPending } = useAdminEvents({});
-  const { create, update, remove, seats } = useAdminMutations();
+  const { user, logout, logoutAdmin } = useAuth();
+  const { data, isPending, isError, error: queryError } = useAdminEvents({});
+  const { create, update, remove, archive, seats } = useAdminMutations();
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Event | null>(null);
   const [deleting, setDeleting] = useState<Event | null>(null);
+  const [archiving, setArchiving] = useState<Event | null>(null);
   const [editForm, setEditForm] = useState<FormState>(EMPTY_FORM);
 
   const events = data?.events ?? [];
   const openSeats = events.reduce((total, event) => total + event.seatsAvailable, 0);
   const closed = events.filter((event) => eventStatus(event) !== 'AVAILABLE').length;
 
+  useEffect(() => {
+    if (isError && queryError instanceof ApiError && queryError.status === 401) {
+      logout();
+    }
+  }, [isError, queryError, logout]);
+
   function handleError(caught: unknown): void {
     setNotice(null);
     setError(caught instanceof ApiError ? caught.message : 'The admin action failed.');
+    if (caught instanceof ApiError && caught.status === 401) {
+      logout();
+    }
   }
 
-  function publish(payload: CreateEventPayload): void {
+  async function publish(payload: CreateEventPayload): Promise<boolean> {
     setError(null);
-    create.mutate(payload, {
-      onSuccess: () => setNotice('Event published.'),
-      onError: handleError,
-    });
+    try {
+      await create.mutateAsync(payload);
+      setNotice('Event published.');
+      return true;
+    } catch (caught) {
+      handleError(caught);
+      return false;
+    }
+  }
+
+  async function lockAdminSession(): Promise<void> {
+    try {
+      await logoutAdmin();
+      setNotice(null);
+    } catch (caught) {
+      handleError(caught);
+    }
   }
 
   function startEdit(event: Event): void {
@@ -637,6 +660,7 @@ function AdminConsole(): JSX.Element {
       name: event.name,
       headliner: event.headliner ?? '',
       venue: event.venue,
+      description: event.description ?? '',
       category: event.category,
       layout: event.layout,
       dateTime: toLocalInput(event.dateTime),
@@ -656,6 +680,7 @@ function AdminConsole(): JSX.Element {
           name: editForm.name.trim(),
           headliner: editForm.headliner.trim() || undefined,
           venue: editForm.venue.trim(),
+          description: editForm.description.trim() || null,
           category: editForm.category,
           layout: editForm.layout,
           dateTime: new Date(editForm.dateTime).toISOString(),
@@ -695,6 +720,17 @@ function AdminConsole(): JSX.Element {
     });
   }
 
+  function confirmArchive(): void {
+    if (!archiving) return;
+    archive.mutate(archiving.id, {
+      onSuccess: () => {
+        setNotice(`${archiving.eventCode} archived; existing bookings are preserved.`);
+        setArchiving(null);
+      },
+      onError: handleError,
+    });
+  }
+
   return (
     <div className="max-w-7xl w-full mx-auto px-gutter-lg py-gutter-xl flex flex-col gap-gutter-xl">
       <div>
@@ -704,16 +740,13 @@ function AdminConsole(): JSX.Element {
               Organiser &amp; Admin Console
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant max-w-3xl">
-              Authenticate with your secret organiser code to create events, update details, remove
-              cancelled shows, and expand venue seats.
+              Manage event details and capacity. Events with confirmed bookings can be archived
+              without disrupting existing tickets.
             </p>
           </div>
           <button
             type="button"
-            onClick={() => {
-              logout();
-              setNotice(null);
-            }}
+            onClick={() => void lockAdminSession()}
             className="inline-flex items-center gap-gutter-xs bg-card-white hover:bg-light-surface-container-low text-light-primary border border-light-primary px-gutter-md py-gutter-xs rounded font-body text-label-lg transition-colors shrink-0"
           >
             <Icon name="lock" />
@@ -724,15 +757,34 @@ function AdminConsole(): JSX.Element {
 
       {notice ? <Alert tone="success">{notice}</Alert> : null}
       {error ? <Alert tone="error">{error}</Alert> : null}
+      {isError ? (
+        <Alert tone="error">
+          {queryError instanceof Error ? queryError.message : 'Could not load admin events.'}
+        </Alert>
+      ) : null}
+
+      {archiving ? (
+        <Modal title={`Archive ${archiving.eventCode}?`} onClose={() => setArchiving(null)}>
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            This hides the event from public listings and blocks new bookings. Existing bookings
+            remain available to customers.
+          </p>
+          <div className="flex justify-end gap-gutter-sm">
+            <Button variant="secondary" type="button" onClick={() => setArchiving(null)}>
+              Keep Event
+            </Button>
+            <Button type="button" onClick={confirmArchive} disabled={archive.isPending}>
+              {archive.isPending ? 'Archiving…' : 'Archive Event'}
+            </Button>
+          </div>
+        </Modal>
+      ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
         <aside className="lg:col-span-4">
           <AdminSessionCard
             email={user?.email}
-            onLock={() => {
-              logout();
-              setNotice(null);
-            }}
+            onLock={() => void lockAdminSession()}
           />
         </aside>
 
@@ -755,12 +807,13 @@ function AdminConsole(): JSX.Element {
           <CreateEventForm busy={create.isPending} onPublish={publish} />
           {isPending ? (
             <p className="font-body text-body-md text-light-on-surface-variant">Loading events…</p>
-          ) : (
+          ) : isError ? null : (
             <ManageEvents
               events={events}
               onEdit={startEdit}
               onSeats={addSeats}
               onDelete={setDeleting}
+              onArchive={setArchiving}
             />
           )}
         </section>
@@ -787,12 +840,59 @@ function AdminConsole(): JSX.Element {
                 className="rounded border-light-outline-variant bg-card-white font-body text-body-md"
               />
             </Field>
+            <Field label="Headliner / Speaker" htmlFor="edit-headliner">
+              <input
+                id="edit-headliner"
+                value={editForm.headliner}
+                onChange={(event) => setEditForm({ ...editForm, headliner: event.target.value })}
+                className="rounded border-light-outline-variant bg-card-white font-body text-body-md"
+              />
+            </Field>
             <Field label="Venue" htmlFor="edit-venue">
               <input
                 id="edit-venue"
                 required
                 value={editForm.venue}
                 onChange={(event) => setEditForm({ ...editForm, venue: event.target.value })}
+                className="rounded border-light-outline-variant bg-card-white font-body text-body-md"
+              />
+            </Field>
+            <Field label="Category" htmlFor="edit-category">
+              <select
+                id="edit-category"
+                value={editForm.category}
+                onChange={(event) =>
+                  setEditForm({ ...editForm, category: event.target.value as EventCategory })
+                }
+                className="rounded border-light-outline-variant bg-card-white font-body text-body-md"
+              >
+                {CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {CATEGORY_LABELS[category]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Layout" htmlFor="edit-layout">
+              <select
+                id="edit-layout"
+                value={editForm.layout}
+                onChange={(event) =>
+                  setEditForm({ ...editForm, layout: event.target.value as EventLayout })
+                }
+                className="rounded border-light-outline-variant bg-card-white font-body text-body-md"
+              >
+                <option value="SEATED">Seated</option>
+                <option value="STANDING">Standing</option>
+              </select>
+            </Field>
+            <Field label="Description" htmlFor="edit-description" className="sm:col-span-2">
+              <textarea
+                id="edit-description"
+                rows={3}
+                maxLength={5000}
+                value={editForm.description}
+                onChange={(event) => setEditForm({ ...editForm, description: event.target.value })}
                 className="rounded border-light-outline-variant bg-card-white font-body text-body-md"
               />
             </Field>
@@ -843,8 +943,8 @@ function AdminConsole(): JSX.Element {
       {deleting ? (
         <Modal title={`Delete ${deleting.eventCode}?`} onClose={() => setDeleting(null)}>
           <p className="font-body text-body-md text-light-on-surface-variant">
-            Events with confirmed bookings cannot be deleted. Cancelled bookings are removed with
-            the event.
+            Events with confirmed bookings cannot be deleted. Archive instead to remove the show
+            from public listings while preserving all booking records.
           </p>
           <div className="flex justify-end gap-gutter-sm">
             <Button variant="secondary" type="button" onClick={() => setDeleting(null)}>
@@ -862,6 +962,19 @@ function AdminConsole(): JSX.Element {
 
 /** Chooses the locked access gate or the unlocked organiser console. */
 export function AdminPage(): JSX.Element {
-  const { user } = useAuth();
-  return user?.role === 'ADMIN' ? <AdminConsole /> : <AdminGate />;
+  const { user, adminSessionPending, adminSessionError } = useAuth();
+  if (adminSessionPending) {
+    return (
+      <div className="max-w-7xl mx-auto px-gutter-lg py-gutter-xl">
+        <p className="font-body text-body-md text-light-on-surface-variant">
+          Verifying administrator session…
+        </p>
+      </div>
+    );
+  }
+  return user?.role === 'ADMIN' ? (
+    <AdminConsole />
+  ) : (
+    <AdminGate sessionError={adminSessionError} />
+  );
 }

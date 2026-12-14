@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import sharp from 'sharp';
 import { prisma } from '../../db/prisma';
 import { ApiError } from '../../common/errors';
 import { ALLOWED_AVATAR_MIME_TYPES, MAX_AVATAR_BYTES } from '../../common/constants';
@@ -66,6 +67,33 @@ export async function changePassword(
 
 const DATA_URL_PATTERN = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/;
 
+async function validateDecodedAvatar(buffer: Buffer, declaredMime: string): Promise<void> {
+  let actualFormat: string;
+  try {
+    const decoded = await sharp(buffer, { failOn: 'error', limitInputPixels: 16_777_216 })
+      .resize(1, 1, { fit: 'inside' })
+      .toBuffer({ resolveWithObject: true });
+    actualFormat = decoded.info.format;
+  } catch {
+    throw ApiError.validation('Avatar must contain a valid PNG, JPEG or WebP image.', [
+      { field: 'dataUrl', message: 'Avatar must contain a valid PNG, JPEG or WebP image.' },
+    ]);
+  }
+  const actualMime =
+    actualFormat === 'png'
+      ? 'image/png'
+      : actualFormat === 'jpeg'
+        ? 'image/jpeg'
+        : actualFormat === 'webp'
+          ? 'image/webp'
+          : null;
+  if (actualMime !== declaredMime) {
+    throw ApiError.validation('Avatar type does not match its image data.', [
+      { field: 'dataUrl', message: 'Avatar type does not match its image data.' },
+    ]);
+  }
+}
+
 /** Stores a validated base64 avatar data URL (max 300 KB). */
 export async function updateAvatar(
   userId: string,
@@ -84,13 +112,15 @@ export async function updateAvatar(
     ]);
   }
   const base64 = match[2];
-  const byteLength = Math.floor((base64.length * 3) / 4);
+  const imageBytes = Buffer.from(base64, 'base64');
+  const byteLength = imageBytes.length;
   if (byteLength > MAX_AVATAR_BYTES) {
     throw ApiError.validation('Avatar must be 300 KB or smaller.', [
       { field: 'dataUrl', message: 'Avatar must be 300 KB or smaller.' },
     ]);
   }
 
+  await validateDecodedAvatar(imageBytes, mimeType);
   const updated = await prisma.user.update({
     where: { id: userId },
     data: { avatarDataUrl: input.dataUrl },

@@ -19,8 +19,8 @@ export const customer: User = {
 export const admin: User = {
   ...customer,
   id: 'admin-1',
-  name: 'Stage Pass Admin',
-  email: 'admin@stagepass.in',
+  name: 'Fixture Administrator',
+  email: 'administrator@example.test',
   role: 'ADMIN',
 };
 
@@ -32,11 +32,13 @@ export function makeEvent(overrides: Partial<Event> = {}): Event {
     name: 'Laugh Riot: Stand-up Night',
     headliner: 'Arjun Mehta',
     venue: 'Old Town Theatre',
+    description: 'A sample event description.',
     category: 'COMEDY',
     layout: 'SEATED',
     dateTime: '2026-12-19T14:00:00.000Z',
     priceCents: 45_000,
     seatsAvailable: 41,
+    archivedAt: null,
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-01T00:00:00.000Z',
     ...overrides,

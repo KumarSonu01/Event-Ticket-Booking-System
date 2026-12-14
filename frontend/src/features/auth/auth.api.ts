@@ -1,11 +1,15 @@
 import { apiFetch } from '../../shared/api';
-import type { AuthResponse } from '../../shared/types';
+import type { AuthResponse, User } from '../../shared/types';
 
 /** Payload accepted by the customer sign-in form. */
 export interface LoginPayload {
   email: string;
   password: string;
-  accessCode?: string;
+}
+
+/** Payload accepted by the dedicated administrator login endpoint. */
+export interface AdminLoginPayload extends LoginPayload {
+  totpCode: string;
 }
 
 /** Payload accepted by customer registration. `role` is never sent. */
@@ -32,7 +36,10 @@ export function register(payload: RegisterPayload): Promise<AuthResponse> {
   });
 }
 
-/** Signs in an organiser, including the server-verified access code. */
-export function loginAdmin(payload: LoginPayload & { accessCode: string }): Promise<AuthResponse> {
-  return login(payload);
+/** Signs in an administrator and receives only the public user profile. */
+export function loginAdmin(payload: AdminLoginPayload): Promise<{ user: User }> {
+  return apiFetch<{ user: User }>('/admin/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }

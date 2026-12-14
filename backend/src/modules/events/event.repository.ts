@@ -4,7 +4,7 @@ import type { SearchFilters } from './event.schemas';
 
 /** Builds a Prisma `where` clause for upcoming events matching the filters. */
 export function buildUpcomingWhere(filters: SearchFilters, now: Date): Prisma.EventWhereInput {
-  const where: Prisma.EventWhereInput = { dateTime: { gt: now } };
+  const where: Prisma.EventWhereInput = { dateTime: { gt: now }, archivedAt: null };
 
   if (filters.name) {
     where.OR = [
@@ -54,7 +54,10 @@ export function buildAdminWhere(filters: SearchFilters): Prisma.EventWhereInput 
 
 /** Lists upcoming events ordered by soonest first. */
 export function findUpcomingEvents(now: Date = new Date()): Promise<Event[]> {
-  return prisma.event.findMany({ where: { dateTime: { gt: now } }, orderBy: { dateTime: 'asc' } });
+  return prisma.event.findMany({
+    where: { dateTime: { gt: now }, archivedAt: null },
+    orderBy: { dateTime: 'asc' },
+  });
 }
 
 /** Searches upcoming events with the shared filter set. */

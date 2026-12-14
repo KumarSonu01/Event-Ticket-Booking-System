@@ -9,6 +9,7 @@ export type ApiErrorCode =
   | 'EVENT_STARTED'
   | 'ALREADY_CANCELLED'
   | 'EVENT_HAS_BOOKINGS'
+  | 'EVENT_ARCHIVED'
   | 'INVALID_TICKET_COUNT'
   | 'INTERNAL_ERROR';
 

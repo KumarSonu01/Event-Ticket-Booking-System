@@ -8,6 +8,7 @@ export interface CreateEventPayload {
   name: string;
   headliner?: string;
   venue: string;
+  description?: string | null;
   category: EventCategory;
   layout: EventLayout;
   dateTime: string;
@@ -43,6 +44,11 @@ export function deleteEvent(id: string): Promise<void> {
   return apiFetch<void>(`/events/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
+/** Archives an event while preserving its existing bookings. */
+export function archiveEvent(id: string): Promise<Event> {
+  return apiFetch<Event>(`/events/${encodeURIComponent(id)}/archive`, { method: 'POST' });
+}
+
 /** Adds seats to the live inventory. */
 export function addSeats(id: string, seats: number): Promise<Event> {
   return apiFetch<Event>(`/events/${encodeURIComponent(id)}/add-seats`, {
@@ -75,9 +81,10 @@ export function useAdminMutations() {
     onSuccess: invalidate,
   });
   const remove = useMutation({ mutationFn: deleteEvent, onSuccess: invalidate });
+  const archive = useMutation({ mutationFn: archiveEvent, onSuccess: invalidate });
   const seats = useMutation({
     mutationFn: ({ id, seats: count }: { id: string; seats: number }) => addSeats(id, count),
     onSuccess: invalidate,
   });
-  return { create, update, remove, seats };
+  return { create, update, remove, archive, seats };
 }

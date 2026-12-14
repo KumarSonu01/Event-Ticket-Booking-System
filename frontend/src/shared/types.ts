@@ -31,11 +31,13 @@ export interface Event {
   name: string;
   headliner: string | null;
   venue: string;
+  description: string | null;
   category: EventCategory;
   layout: EventLayout;
   dateTime: string;
   priceCents: number;
   seatsAvailable: number;
+  archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -60,6 +62,7 @@ export interface Booking {
     name: string;
     headliner: string | null;
     venue: string;
+    description: string | null;
     category: EventCategory;
     layout: EventLayout;
     dateTime: string;

@@ -6,7 +6,9 @@ import { signAuthToken } from '../../src/common/utils/jwt';
 
 /** Deletes all rows between tests, keeping the schema intact. */
 export async function resetDatabase(): Promise<void> {
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "Booking", "Event", "User" RESTART IDENTITY CASCADE');
+  await prisma.$executeRawUnsafe(
+    'TRUNCATE TABLE "Booking", "Event", "User", "LoginAttempt" RESTART IDENTITY CASCADE',
+  );
 }
 
 /** Creates a user with a known password and returns it. */
@@ -27,6 +29,34 @@ export async function createUser(
 /** Signs a valid access token for a user. */
 export function tokenFor(user: User): string {
   return signAuthToken({ sub: user.id, role: user.role, email: user.email });
+}
+
+/** Creates an active admin cookie session for protected-route integration tests. */
+export async function adminCookieFor(user: User): Promise<string> {
+  const sessionId = randomUUID();
+  await prisma.adminSession.create({
+    data: {
+      id: sessionId,
+      adminId: user.id,
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+    },
+  });
+  const token = signAuthToken({
+    sub: user.id,
+    role: 'ADMIN',
+    email: user.email,
+    aud: 'admin',
+    jti: sessionId,
+  });
+  return `sp_admin=${token}`;
+}
+
+/** Returns the cookie and CSRF header used by protected admin mutations. */
+export async function adminSessionHeaders(user: User): Promise<Record<string, string>> {
+  return {
+    Cookie: await adminCookieFor(user),
+    'X-Requested-With': 'StagePass',
+  };
 }
 
 /** Builds event data with sensible defaults and a unique code. */

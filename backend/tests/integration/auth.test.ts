@@ -99,30 +99,30 @@ describe('POST /api/auth/login', () => {
     expect(unknownEmail.body.error.message).toBe(wrongPassword.body.error.message);
   });
 
-  it('requires the admin access code for admins when configured', async () => {
-    await createUser({ email: 'admin@example.com', role: 'ADMIN' });
-    const missing = await request(app)
-      .post('/api/auth/login')
-      .send({ email: 'admin@example.com', password: 'Password@123' });
-    const wrong = await request(app)
-      .post('/api/auth/login')
-      .send({ email: 'admin@example.com', password: 'Password@123', accessCode: 'WRONG' });
+  it('locks customer login attempts after five failures for the same email and IP', async () => {
+    const user = await createUser({ email: 'rate-limited@example.com' });
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const response = await request(app)
+        .post('/api/auth/login')
+        .send({ email: user.email, password: 'WrongPassword!' });
+      expect(response.status).toBe(401);
+      expect(response.body.error.message).toBe('Email or password is incorrect.');
+    }
 
-    expect(missing.status).toBe(401);
-    expect(wrong.status).toBe(401);
+    const lockedAttempt = await prisma.loginAttempt.findFirst();
+    expect(lockedAttempt?.failures).toBe(5);
+    expect(lockedAttempt?.lockedUntil?.getTime()).toBeGreaterThan(Date.now());
   });
 
-  it('logs an admin in when the secret code matches', async () => {
+  it('does not authenticate administrators through the customer login pipeline', async () => {
     await createUser({ email: 'admin@example.com', role: 'ADMIN' });
     const response = await request(app)
       .post('/api/auth/login')
-      .send({
-        email: 'admin@example.com',
-        password: 'Password@123',
-        accessCode: env.ADMIN_ACCESS_CODE,
-      });
-    expect(response.status).toBe(200);
-    expect(response.body.user.role).toBe('ADMIN');
+      .send({ email: 'admin@example.com', password: 'Password@123' });
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.message).toBe('Email or password is incorrect.');
+    expect(response.body.token).toBeUndefined();
   });
 });
 
