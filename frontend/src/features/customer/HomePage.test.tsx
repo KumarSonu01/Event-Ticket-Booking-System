@@ -55,6 +55,6 @@ describe('HomePage', () => {
 
     renderWithProviders(<HomePage />, { user: customer });
 
-    expect(await screen.findByText('No upcoming shows right now.')).toBeInTheDocument();
+    expect(await screen.findByText('No events yet. Check back soon.')).toBeInTheDocument();
   });
 });

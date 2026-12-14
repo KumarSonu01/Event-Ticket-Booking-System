@@ -19,7 +19,6 @@ async function unlockAdmin(): Promise<void> {
   await screen.findByLabelText('Admin email');
   await userEvent.type(screen.getByLabelText('Admin email'), 'administrator@example.test');
   await userEvent.type(screen.getByLabelText('Password'), 'VeryLongTestPassword9!');
-  await userEvent.type(screen.getByLabelText('Authenticator code'), '123456');
   await userEvent.click(screen.getByRole('button', { name: 'Sign In' }));
 }
 
@@ -34,10 +33,11 @@ describe('AdminPage', () => {
     renderWithProviders(<AdminPage />, { route: '/admin' });
 
     expect(await screen.findByRole('heading', { name: 'Admin Access Gate' })).toBeInTheDocument();
-    expect(screen.getByText(/TOTP required/)).toBeInTheDocument();
+    expect(screen.getByText(/Administrator credentials required/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument();
   });
 
-  it('signs in with admin credentials and lists all events', async () => {
+  it('signs in with email and password only and lists all events', async () => {
     const fetchMock = installFetch({
       'GET /admin/auth/session': jsonResponse(
         { error: { code: 'UNAUTHENTICATED', message: 'No session.' } },
@@ -57,14 +57,14 @@ describe('AdminPage', () => {
     const loginCall = fetchMock.mock.calls.find(
       ([, init]) => (init as RequestInit | undefined)?.method === 'POST',
     );
-    expect(JSON.parse(String((loginCall?.[1] as RequestInit).body))).toMatchObject({
+    const body = JSON.parse(String((loginCall?.[1] as RequestInit).body));
+    expect(body).toEqual({
       email: 'administrator@example.test',
       password: 'VeryLongTestPassword9!',
-      totpCode: '123456',
     });
   });
 
-  it('publishes a new event', async () => {
+  it('creates an event through the admin collection endpoint', async () => {
     const fetchMock = installFetch({
       'GET /admin/auth/session': jsonResponse(
         { error: { code: 'UNAUTHENTICATED', message: 'No session.' } },
@@ -72,7 +72,7 @@ describe('AdminPage', () => {
       ),
       'POST /admin/auth/login': { user: admin },
       'GET /admin/events': { events: [], count: 0 },
-      'POST /events': makeEvent({ eventCode: 'NEW-1', name: 'New Show' }),
+      'POST /admin/events': makeEvent({ eventCode: 'NEW-1', name: 'New Show', status: 'DRAFT' }),
     });
 
     renderWithProviders(<AdminPage />, { route: '/admin' });
@@ -85,21 +85,48 @@ describe('AdminPage', () => {
     await userEvent.type(screen.getByLabelText('Date & time'), '2027-02-01T19:30');
     await userEvent.type(screen.getByLabelText('Price (₹)'), '450');
     await userEvent.type(screen.getByLabelText('Initial seats'), '40');
-    await userEvent.click(screen.getByRole('button', { name: /Publish Event/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Save Event/ }));
 
     await waitFor(() => {
       expect(
         fetchMock.mock.calls.some(
           ([input, init]) =>
-            String(input).endsWith('/api/events') &&
+            String(input).endsWith('/api/admin/events') &&
             (init as RequestInit | undefined)?.method === 'POST',
         ),
       ).toBe(true);
     });
-    expect(await screen.findByText('Event published.')).toBeInTheDocument();
+    expect(await screen.findByText(/Event saved as draft/)).toBeInTheDocument();
   });
 
-  it('archives an event without deleting its records', async () => {
+  it('publishes a draft event from the manage table', async () => {
+    const fetchMock = installFetch({
+      'GET /admin/auth/session': jsonResponse(
+        { error: { code: 'UNAUTHENTICATED', message: 'No session.' } },
+        401,
+      ),
+      'POST /admin/auth/login': { user: admin },
+      'GET /admin/events': { events: [makeEvent({ status: 'DRAFT' })], count: 1 },
+      'PATCH /admin/events/event-1': makeEvent({ status: 'PUBLISHED' }),
+    });
+
+    renderWithProviders(<AdminPage />, { route: '/admin' });
+    await unlockAdmin();
+    await screen.findByText('Laugh Riot: Stand-up Night');
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+    expect(await screen.findByText(/now visible on the public site/)).toBeInTheDocument();
+    const patchCall = fetchMock.mock.calls.find(
+      ([input, init]) =>
+        String(input).endsWith('/api/admin/events/event-1') &&
+        (init as RequestInit | undefined)?.method === 'PATCH',
+    );
+    expect(JSON.parse(String((patchCall?.[1] as RequestInit).body))).toEqual({
+      status: 'PUBLISHED',
+    });
+  });
+
+  it('deletes an event after confirmation', async () => {
     const fetchMock = installFetch({
       'GET /admin/auth/session': jsonResponse(
         { error: { code: 'UNAUTHENTICATED', message: 'No session.' } },
@@ -107,23 +134,49 @@ describe('AdminPage', () => {
       ),
       'POST /admin/auth/login': { user: admin },
       'GET /admin/events': { events: [makeEvent()], count: 1 },
-      'POST /events/event-1/archive': makeEvent({ archivedAt: '2026-12-13T00:00:00.000Z' }),
+      'DELETE /admin/events/event-1': null,
     });
 
     renderWithProviders(<AdminPage />, { route: '/admin' });
     await unlockAdmin();
     await screen.findByText('Laugh Riot: Stand-up Night');
-    await userEvent.click(screen.getByRole('button', { name: 'Archive' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Archive Event' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Event' }));
 
-    expect(await screen.findByText(/existing bookings are preserved/i)).toBeInTheDocument();
+    expect(await screen.findByText(/deleted/)).toBeInTheDocument();
     expect(
       fetchMock.mock.calls.some(
         ([input, init]) =>
-          String(input).endsWith('/api/events/event-1/archive') &&
-          (init as RequestInit | undefined)?.method === 'POST',
+          String(input).endsWith('/api/admin/events/event-1') &&
+          (init as RequestInit | undefined)?.method === 'DELETE',
       ),
     ).toBe(true);
+  });
+
+  it('filters the table by publication status', async () => {
+    installFetch({
+      'GET /admin/auth/session': jsonResponse(
+        { error: { code: 'UNAUTHENTICATED', message: 'No session.' } },
+        401,
+      ),
+      'POST /admin/auth/login': { user: admin },
+      'GET /admin/events': {
+        events: [
+          makeEvent({ eventCode: 'SP-DRAFT', name: 'Draft Show', status: 'DRAFT' }),
+          makeEvent({ eventCode: 'SP-LIVE', name: 'Live Show', status: 'PUBLISHED' }),
+        ],
+        count: 2,
+      },
+    });
+
+    renderWithProviders(<AdminPage />, { route: '/admin' });
+    await unlockAdmin();
+    await screen.findByText('Draft Show');
+
+    await userEvent.selectOptions(screen.getByLabelText('Filter by status'), 'PUBLISHED');
+
+    expect(screen.queryByText('Draft Show')).not.toBeInTheDocument();
+    expect(screen.getByText('Live Show')).toBeInTheDocument();
   });
 
   it('reports a generic admin login failure', async () => {
@@ -137,7 +190,7 @@ describe('AdminPage', () => {
           {
             error: {
               code: 'UNAUTHENTICATED',
-              message: 'Email, password or authenticator code is incorrect.',
+              message: 'Email or password is incorrect.',
             },
           },
           401,
@@ -148,7 +201,7 @@ describe('AdminPage', () => {
     await unlockAdmin();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Email, password or authenticator code is incorrect.',
+      'Email or password is incorrect.',
     );
   });
 });

@@ -38,6 +38,8 @@ export function makeEvent(overrides: Partial<Event> = {}): Event {
     dateTime: '2026-12-19T14:00:00.000Z',
     priceCents: 45_000,
     seatsAvailable: 41,
+    imageDataUrl: null,
+    status: 'PUBLISHED',
     archivedAt: null,
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-01T00:00:00.000Z',

@@ -30,25 +30,31 @@ function futureIso(days = 10): string {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 }
 
-describe('event writes are admin-only', () => {
-  it('lets an admin create an event', async () => {
+describe('admin event writes are protected', () => {
+  it('lets an admin create a draft event', async () => {
     const admin = await createUser({ role: 'ADMIN' });
     const payload = {
       ...eventData(),
       description: 'An event description',
       dateTime: futureIso(),
+      status: 'DRAFT',
     };
     const response = await request(app)
-      .post('/api/events')
+      .post('/api/admin/events')
       .set(await adminSessionHeaders(admin))
       .send(payload);
 
     expect(response.status).toBe(201);
-    expect(response.body).toMatchObject({ eventCode: payload.eventCode, seatsAvailable: 40 });
+    expect(response.body).toMatchObject({
+      eventCode: payload.eventCode,
+      seatsAvailable: 40,
+      status: 'DRAFT',
+    });
     const saved = await prisma.event.findUnique({ where: { id: response.body.id } });
     expect(saved).toMatchObject({
       eventCode: payload.eventCode,
       description: payload.description ?? null,
+      status: 'DRAFT',
     });
   });
 
@@ -56,7 +62,7 @@ describe('event writes are admin-only', () => {
     const admin = await createUser({ role: 'ADMIN' });
     await createEvent({ eventCode: 'SP-777' });
     const response = await request(app)
-      .post('/api/events')
+      .post('/api/admin/events')
       .set(await adminSessionHeaders(admin))
       .send({ ...eventData({ eventCode: 'SP-777' }), dateTime: futureIso() });
 
@@ -67,7 +73,7 @@ describe('event writes are admin-only', () => {
   it('validates the create payload', async () => {
     const admin = await createUser({ role: 'ADMIN' });
     const response = await request(app)
-      .post('/api/events')
+      .post('/api/admin/events')
       .set(await adminSessionHeaders(admin))
       .send({ eventCode: 'X' });
     expect(response.status).toBe(400);
@@ -79,13 +85,26 @@ describe('event writes are admin-only', () => {
     const event = await createEvent();
     const auth = { Authorization: `Bearer ${tokenFor(customer)}` };
 
-    const create = await request(app).post('/api/events').set(auth).send({ ...eventData(), dateTime: futureIso() });
-    const update = await request(app).put(`/api/events/${event.id}`).set(auth).send({ name: 'Nope' });
-    const remove = await request(app).delete(`/api/events/${event.id}`).set(auth);
-    const seats = await request(app).post(`/api/events/${event.id}/add-seats`).set(auth).send({ seats: 10 });
+    const create = await request(app)
+      .post('/api/admin/events')
+      .set(auth)
+      .send({ ...eventData(), dateTime: futureIso() });
+    const update = await request(app)
+      .put(`/api/admin/events/${event.id}`)
+      .set(auth)
+      .send({ name: 'Nope' });
+    const patch = await request(app)
+      .patch(`/api/admin/events/${event.id}`)
+      .set(auth)
+      .send({ status: 'PUBLISHED' });
+    const remove = await request(app).delete(`/api/admin/events/${event.id}`).set(auth);
+    const seats = await request(app)
+      .post(`/api/admin/events/${event.id}/add-seats`)
+      .set(auth)
+      .send({ seats: 10 });
     const adminList = await request(app).get('/api/admin/events').set(auth);
 
-    for (const response of [create, update, remove, seats, adminList]) {
+    for (const response of [create, update, patch, remove, seats, adminList]) {
       expect(response.status).toBe(403);
       expect(response.body.error.code).toBe('FORBIDDEN');
       expect(response.body.error.message).toMatch(/admin access/i);
@@ -94,7 +113,7 @@ describe('event writes are admin-only', () => {
 });
 
 describe('GET /api/events', () => {
-  it('returns only upcoming events ordered by soonest first', async () => {
+  it('returns only upcoming published events ordered by soonest first', async () => {
     const customer = await createUser();
     const later = await createEvent({
       eventCode: 'SP-200',
@@ -104,7 +123,12 @@ describe('GET /api/events', () => {
       eventCode: 'SP-100',
       dateTime: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
     });
-    await createEvent({ eventCode: 'SP-000', dateTime: new Date(Date.now() - 24 * 60 * 60 * 1000) });
+    await createEvent({
+      eventCode: 'SP-000',
+      dateTime: new Date(Date.now() - 24 * 60 * 60 * 1000),
+    });
+    await createEvent({ eventCode: 'SP-DRAFT', status: 'DRAFT' });
+    await createEvent({ eventCode: 'SP-CANCELLED', status: 'CANCELLED' });
 
     const response = await request(app)
       .get('/api/events')
@@ -112,37 +136,65 @@ describe('GET /api/events', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.count).toBe(2);
-    expect(response.body.events.map((event: { id: string }) => event.id)).toEqual([sooner.id, later.id]);
+    expect(response.body.events.map((event: { id: string }) => event.id)).toEqual([
+      sooner.id,
+      later.id,
+    ]);
   });
 
-  it('serves a single event and 404s for an unknown id', async () => {
+  it('serves a published event and hides drafts or unknown ids', async () => {
     const customer = await createUser();
     const event = await createEvent();
-    const found = await request(app)
-      .get(`/api/events/${event.id}`)
-      .set('Authorization', `Bearer ${tokenFor(customer)}`);
+    const draft = await createEvent({ eventCode: 'SP-HIDDEN', status: 'DRAFT' });
+    const auth = `Bearer ${tokenFor(customer)}`;
+    const found = await request(app).get(`/api/events/${event.id}`).set('Authorization', auth);
+    const hidden = await request(app).get(`/api/events/${draft.id}`).set('Authorization', auth);
     const missing = await request(app)
       .get('/api/events/00000000-0000-0000-0000-000000000000')
-      .set('Authorization', `Bearer ${tokenFor(customer)}`);
+      .set('Authorization', auth);
 
     expect(found.status).toBe(200);
     expect(found.body.id).toBe(event.id);
+    expect(hidden.status).toBe(404);
     expect(missing.status).toBe(404);
     expect(missing.body.error.code).toBe('NOT_FOUND');
   });
 });
 
-describe('PUT /api/events/:id', () => {
+describe('PUT / PATCH /api/admin/events/:id', () => {
   it('partially updates an event', async () => {
     const admin = await createUser({ role: 'ADMIN' });
     const event = await createEvent({ name: 'Old Name' });
     const response = await request(app)
-      .put(`/api/events/${event.id}`)
+      .put(`/api/admin/events/${event.id}`)
       .set(await adminSessionHeaders(admin))
       .send({ name: 'New Name', seatsAvailable: 12 });
 
     expect(response.status).toBe(200);
-    expect(response.body).toMatchObject({ name: 'New Name', seatsAvailable: 12, eventCode: event.eventCode });
+    expect(response.body).toMatchObject({
+      name: 'New Name',
+      seatsAvailable: 12,
+      eventCode: event.eventCode,
+    });
+  });
+
+  it('changes publication status through PATCH', async () => {
+    const admin = await createUser({ role: 'ADMIN' });
+    const event = await createEvent({ status: 'DRAFT' });
+    const auth = await adminSessionHeaders(admin);
+
+    const published = await request(app)
+      .patch(`/api/admin/events/${event.id}`)
+      .set(auth)
+      .send({ status: 'PUBLISHED' });
+    const cancelled = await request(app)
+      .patch(`/api/admin/events/${event.id}`)
+      .set(auth)
+      .send({ status: 'CANCELLED' });
+
+    expect(published.status).toBe(200);
+    expect(published.body.status).toBe('PUBLISHED');
+    expect(cancelled.body.status).toBe('CANCELLED');
   });
 
   it('rejects an event code already used by another event', async () => {
@@ -150,7 +202,7 @@ describe('PUT /api/events/:id', () => {
     await createEvent({ eventCode: 'SP-AAA' });
     const second = await createEvent({ eventCode: 'SP-BBB' });
     const response = await request(app)
-      .put(`/api/events/${second.id}`)
+      .put(`/api/admin/events/${second.id}`)
       .set(await adminSessionHeaders(admin))
       .send({ eventCode: 'SP-AAA' });
 
@@ -162,11 +214,11 @@ describe('PUT /api/events/:id', () => {
     const admin = await createUser({ role: 'ADMIN' });
     const event = await createEvent({ eventCode: 'SP-KEEP' });
     const keep = await request(app)
-      .put(`/api/events/${event.id}`)
+      .put(`/api/admin/events/${event.id}`)
       .set(await adminSessionHeaders(admin))
       .send({ eventCode: 'SP-KEEP' });
     const missing = await request(app)
-      .put('/api/events/00000000-0000-0000-0000-000000000000')
+      .put('/api/admin/events/00000000-0000-0000-0000-000000000000')
       .set(await adminSessionHeaders(admin))
       .send({ name: 'Nope' });
 
@@ -175,78 +227,47 @@ describe('PUT /api/events/:id', () => {
   });
 });
 
-describe('DELETE /api/events/:id', () => {
+describe('DELETE /api/admin/events/:id', () => {
   it('deletes an event without confirmed bookings', async () => {
     const admin = await createUser({ role: 'ADMIN' });
     const event = await createEvent();
     const response = await request(app)
-      .delete(`/api/events/${event.id}`)
+      .delete(`/api/admin/events/${event.id}`)
       .set(await adminSessionHeaders(admin));
     expect(response.status).toBe(204);
     expect(await prisma.event.findUnique({ where: { id: event.id } })).toBeNull();
   });
 
-  it('protects events with confirmed bookings with 409 EVENT_HAS_BOOKINGS', async () => {
-    const admin = await createUser({ role: 'ADMIN' });
-    const customer = await createUser();
-    const event = await createEvent();
-    await createBooking(customer.id, event.id);
-
-    const response = await request(app)
-      .delete(`/api/events/${event.id}`)
-      .set(await adminSessionHeaders(admin));
-
-    expect(response.status).toBe(409);
-    expect(response.body.error.code).toBe('EVENT_HAS_BOOKINGS');
-  });
-
-  it('archives an event with confirmed bookings without deleting their records', async () => {
+  it('soft-deletes an event with confirmed bookings', async () => {
     const admin = await createUser({ role: 'ADMIN' });
     const customer = await createUser();
     const event = await createEvent();
     const booking = await createBooking(customer.id, event.id);
-    const adminAuth = await adminSessionHeaders(admin);
-    const customerAuth = `Bearer ${tokenFor(customer)}`;
 
-    const deletion = await request(app)
-      .delete(`/api/events/${event.id}`)
-      .set(adminAuth);
-    const archive = await request(app)
-      .post(`/api/events/${event.id}/archive`)
-      .set(adminAuth);
-    const publicList = await request(app).get('/api/events').set('Authorization', customerAuth);
-    const publicDetails = await request(app)
-      .get(`/api/events/${event.id}`)
-      .set('Authorization', customerAuth);
-    const newBooking = await request(app)
-      .post(`/api/events/${event.id}/book`)
-      .set('Authorization', customerAuth)
-      .send({ tickets: 1 });
+    const response = await request(app)
+      .delete(`/api/admin/events/${event.id}`)
+      .set(await adminSessionHeaders(admin));
 
-    expect(deletion.status).toBe(409);
-    expect(deletion.body.error.code).toBe('EVENT_HAS_BOOKINGS');
-    expect(archive.status).toBe(200);
-    expect(archive.body.archivedAt).toEqual(expect.any(String));
-    expect(publicList.body.events).not.toContainEqual(expect.objectContaining({ id: event.id }));
-    expect(publicDetails.status).toBe(404);
-    expect(newBooking.status).toBe(409);
-    expect(newBooking.body.error.code).toBe('EVENT_ARCHIVED');
+    expect(response.status).toBe(204);
+    const saved = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+    expect(saved.archivedAt).toEqual(expect.any(Date));
+    expect(saved.status).toBe('CANCELLED');
     expect(await prisma.booking.findUnique({ where: { id: booking.id } })).not.toBeNull();
     expect(
       await prisma.adminAuditLog.count({
-        where: { adminId: admin.id, action: 'EVENT_ARCHIVE', entityId: event.id },
+        where: { adminId: admin.id, action: 'EVENT_DELETE', entityId: event.id },
       }),
     ).toBe(1);
   });
 
-  it('deletes cancelled bookings along with the event', async () => {
+  it('removes cancelled bookings along with the event', async () => {
     const admin = await createUser({ role: 'ADMIN' });
     const customer = await createUser();
     const event = await createEvent();
     await createBooking(customer.id, event.id, { status: 'CANCELLED', cancelledAt: new Date() });
 
     const response = await request(app)
-      .delete(`/api/events/${event.id}`)
+      .delete(`/api/admin/events/${event.id}`)
       .set(await adminSessionHeaders(admin));
 
     expect(response.status).toBe(204);
@@ -256,18 +277,18 @@ describe('DELETE /api/events/:id', () => {
   it('404s for an unknown event', async () => {
     const admin = await createUser({ role: 'ADMIN' });
     const response = await request(app)
-      .delete('/api/events/00000000-0000-0000-0000-000000000000')
+      .delete('/api/admin/events/00000000-0000-0000-0000-000000000000')
       .set(await adminSessionHeaders(admin));
     expect(response.status).toBe(404);
   });
 });
 
-describe('POST /api/events/:id/add-seats', () => {
+describe('POST /api/admin/events/:id/add-seats', () => {
   it('adds seats', async () => {
     const admin = await createUser({ role: 'ADMIN' });
     const event = await createEvent({ seatsAvailable: 10 });
     const response = await request(app)
-      .post(`/api/events/${event.id}/add-seats`)
+      .post(`/api/admin/events/${event.id}/add-seats`)
       .set(await adminSessionHeaders(admin))
       .send({ seats: 15 });
     expect(response.status).toBe(200);
@@ -278,7 +299,7 @@ describe('POST /api/events/:id/add-seats', () => {
     const admin = await createUser({ role: 'ADMIN' });
     const event = await createEvent();
     const response = await request(app)
-      .post(`/api/events/${event.id}/add-seats`)
+      .post(`/api/admin/events/${event.id}/add-seats`)
       .set(await adminSessionHeaders(admin))
       .send({ seats });
     expect(response.status).toBe(400);
@@ -288,7 +309,7 @@ describe('POST /api/events/:id/add-seats', () => {
   it('404s for an unknown event', async () => {
     const admin = await createUser({ role: 'ADMIN' });
     const response = await request(app)
-      .post('/api/events/00000000-0000-0000-0000-000000000000/add-seats')
+      .post('/api/admin/events/00000000-0000-0000-0000-000000000000/add-seats')
       .set(await adminSessionHeaders(admin))
       .send({ seats: 1 });
     expect(response.status).toBe(404);
@@ -298,8 +319,14 @@ describe('POST /api/events/:id/add-seats', () => {
 describe('GET /api/admin/events', () => {
   it('lists past and upcoming events newest first', async () => {
     const admin = await createUser({ role: 'ADMIN' });
-    const past = await createEvent({ eventCode: 'SP-PAST', dateTime: new Date(Date.now() - 86_400_000) });
-    const future = await createEvent({ eventCode: 'SP-FUT', dateTime: new Date(Date.now() + 86_400_000) });
+    const past = await createEvent({
+      eventCode: 'SP-PAST',
+      dateTime: new Date(Date.now() - 86_400_000),
+    });
+    const future = await createEvent({
+      eventCode: 'SP-FUT',
+      dateTime: new Date(Date.now() + 86_400_000),
+    });
 
     const response = await request(app)
       .get('/api/admin/events')
@@ -307,27 +334,39 @@ describe('GET /api/admin/events', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.count).toBe(2);
-    expect(response.body.events.map((event: { id: string }) => event.id)).toEqual([future.id, past.id]);
+    expect(response.body.events.map((event: { id: string }) => event.id)).toEqual([
+      future.id,
+      past.id,
+    ]);
   });
 
-  it('filters by name, venue and category', async () => {
+  it('filters by name, venue, category and status', async () => {
     const admin = await createUser({ role: 'ADMIN' });
-    await createEvent({ eventCode: 'SP-100', name: 'Echoes', venue: 'Arena', category: 'CONCERT' });
-    await createEvent({ eventCode: 'MB-201', name: 'Laughs', venue: 'Club', category: 'COMEDY' });
+    await createEvent({
+      eventCode: 'SP-100',
+      name: 'Echoes',
+      venue: 'Arena',
+      category: 'CONCERT',
+      status: 'PUBLISHED',
+    });
+    await createEvent({
+      eventCode: 'MB-201',
+      name: 'Laughs',
+      venue: 'Club',
+      category: 'COMEDY',
+      status: 'DRAFT',
+    });
 
-    const byCode = await request(app)
-      .get('/api/admin/events?name=SP-100')
-      .set(await adminSessionHeaders(admin));
-    const byVenue = await request(app)
-      .get('/api/admin/events?venue=club')
-      .set(await adminSessionHeaders(admin));
-    const byCategory = await request(app)
-      .get('/api/admin/events?category=COMEDY')
-      .set(await adminSessionHeaders(admin));
+    const auth = await adminSessionHeaders(admin);
+    const byCode = await request(app).get('/api/admin/events?name=SP-100').set(auth);
+    const byVenue = await request(app).get('/api/admin/events?venue=club').set(auth);
+    const byCategory = await request(app).get('/api/admin/events?category=COMEDY').set(auth);
+    const byStatus = await request(app).get('/api/admin/events?status=DRAFT').set(auth);
 
     expect(byCode.body.events).toHaveLength(1);
     expect(byCode.body.events[0].eventCode).toBe('SP-100');
     expect(byVenue.body.events[0].eventCode).toBe('MB-201');
     expect(byCategory.body.events[0].eventCode).toBe('MB-201');
+    expect(byStatus.body.events[0].eventCode).toBe('MB-201');
   });
 });

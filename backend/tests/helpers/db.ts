@@ -55,7 +55,7 @@ export async function adminCookieFor(user: User): Promise<string> {
 export async function adminSessionHeaders(user: User): Promise<Record<string, string>> {
   return {
     Cookie: await adminCookieFor(user),
-    'X-Requested-With': 'StagePass',
+    'X-Requested-With': 'Stage-Pass',
   };
 }
 

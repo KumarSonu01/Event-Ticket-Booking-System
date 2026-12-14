@@ -30,12 +30,12 @@ describe('profile endpoints', () => {
     expect(response.body.passwordHash).toBeUndefined();
   });
 
-  it('404s when the token points at a deleted user', async () => {
+  it('rejects a token that points at a deleted user', async () => {
     const user = await createUser();
     const token = tokenFor(user);
     await prisma.user.delete({ where: { id: user.id } });
     const response = await request(app).get('/api/users/me').set('Authorization', `Bearer ${token}`);
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(401);
   });
 
   it('updates name, age and email', async () => {

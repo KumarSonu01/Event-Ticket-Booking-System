@@ -41,7 +41,7 @@ describe('requireAuth', () => {
   it('rejects an expired token', async () => {
     const expired = jwt.sign(
       { sub: 'u1', role: 'CUSTOMER', email: 'a@b.com', exp: Math.floor(Date.now() / 1000) - 60 },
-      env.JWT_SECRET,
+      env.SESSION_SECRET,
     );
     const next = await run(requireAuth, { headers: { authorization: `Bearer ${expired}` } });
     expect(capturedError(next).status).toBe(401);

@@ -72,6 +72,15 @@ describe('POST /api/auth/register', () => {
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
     expect(response.body.error.details[0].field).toBe('email');
   });
+
+  it('rejects malformed JSON with 400 VALIDATION_ERROR instead of a 500', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .set('Content-Type', 'application/json')
+      .send('{"name": "Broken"');
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
 });
 
 describe('POST /api/auth/login', () => {
@@ -142,7 +151,7 @@ describe('protected routes', () => {
     const user = await createUser();
     const expired = jwt.sign(
       { sub: user.id, role: user.role, email: user.email, exp: Math.floor(Date.now() / 1000) - 10 },
-      env.JWT_SECRET,
+      env.SESSION_SECRET,
     );
     const response = await request(app).get('/api/events').set('Authorization', `Bearer ${expired}`);
     expect(response.status).toBe(401);
