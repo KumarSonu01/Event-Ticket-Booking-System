@@ -6,7 +6,7 @@ const app = createApp();
 
 const server = app.listen(env.PORT, () => {
   // eslint-disable-next-line no-console
-  console.log(`Stage Pass API listening on http://localhost:${env.PORT}`);
+  console.log(`Stage Pass API listening on port ${env.PORT}`);
 });
 
 /** Gracefully closes the HTTP server and database connection. */

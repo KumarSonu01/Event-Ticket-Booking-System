@@ -1,4 +1,8 @@
+<<<<<<< HEAD
+import { apiFetch } from '../../shared/api';
+=======
 import { adminFetch, apiFetch } from '../../shared/api';
+>>>>>>> origin/main
 import type { AuthResponse, User } from '../../shared/types';
 
 /** Payload accepted by the customer sign-in form. */
@@ -6,6 +10,9 @@ export interface LoginPayload {
   email: string;
   password: string;
 }
+
+/** Payload accepted by the dedicated administrator login endpoint. */
+export type AdminLoginPayload = LoginPayload;
 
 /** Payload accepted by customer registration. `role` is never sent. */
 export interface RegisterPayload {
@@ -38,6 +45,11 @@ export function register(payload: RegisterPayload): Promise<AuthResponse> {
   });
 }
 
+<<<<<<< HEAD
+/** Signs in an administrator and receives only the public user profile. */
+export function loginAdmin(payload: AdminLoginPayload): Promise<{ user: User }> {
+  return apiFetch<{ user: User }>('/admin/auth/login', {
+=======
 /**
  * Starts an admin session. The API verifies email, password and TOTP, then
  * returns only the public profile: the session token stays in an httpOnly
@@ -45,6 +57,7 @@ export function register(payload: RegisterPayload): Promise<AuthResponse> {
  */
 export function loginAdmin(payload: AdminLoginPayload): Promise<{ user: User }> {
   return adminFetch<{ user: User }>('/admin/auth/login', {
+>>>>>>> origin/main
     method: 'POST',
     body: JSON.stringify(payload),
   });

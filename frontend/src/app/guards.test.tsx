@@ -24,7 +24,7 @@ describe('route guards', () => {
     expect(screen.queryByText('Private dashboard')).not.toBeInTheDocument();
   });
 
-  it('lets a customer through and sends an admin to the console', () => {
+  it('lets customers through and does not trust a stale admin bearer session', () => {
     const { unmount } = renderWithProviders(
       <Routes>
         <Route element={<RequireCustomer />}>
@@ -41,11 +41,12 @@ describe('route guards', () => {
         <Route element={<RequireCustomer />}>
           <Route path="/my-bookings" element={<p>Private dashboard</p>} />
         </Route>
+        <Route path="/login" element={<p>Sign in screen</p>} />
         <Route path="/admin" element={<p>Admin console</p>} />
       </Routes>,
       { route: '/my-bookings', adminUser: admin },
     );
-    expect(screen.getByText('Admin console')).toBeInTheDocument();
+    expect(screen.getByText('Sign in screen')).toBeInTheDocument();
   });
 
   it('renders the admin gate anonymously and blocks customers with 403', () => {

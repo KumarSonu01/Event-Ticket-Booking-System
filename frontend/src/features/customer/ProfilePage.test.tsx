@@ -44,9 +44,9 @@ describe('ProfilePage', () => {
 
     renderWithProviders(<ProfilePage />, { user: customer });
 
-    await userEvent.type(await screen.findByLabelText('Current password'), 'StagePass123!');
-    await userEvent.type(screen.getByLabelText('New password'), 'NewStagePass123!');
-    await userEvent.type(screen.getByLabelText('Confirm password'), 'NewStagePass123!');
+    await userEvent.type(await screen.findByLabelText('Current password'), 'TestCustomerPassword!742');
+    await userEvent.type(screen.getByLabelText('New password'), 'ChangedCustomerPassword!853');
+    await userEvent.type(screen.getByLabelText('Confirm password'), 'ChangedCustomerPassword!853');
     await userEvent.click(screen.getByRole('button', { name: 'Update Password' }));
 
     expect(await screen.findByText('Password updated successfully')).toBeInTheDocument();
@@ -57,8 +57,8 @@ describe('ProfilePage', () => {
 
     renderWithProviders(<ProfilePage />, { user: customer });
 
-    await userEvent.type(await screen.findByLabelText('Current password'), 'StagePass123!');
-    await userEvent.type(screen.getByLabelText('New password'), 'NewStagePass123!');
+    await userEvent.type(await screen.findByLabelText('Current password'), 'TestCustomerPassword!742');
+    await userEvent.type(screen.getByLabelText('New password'), 'ChangedCustomerPassword!853');
     await userEvent.type(screen.getByLabelText('Confirm password'), 'Different123!');
     await userEvent.click(screen.getByRole('button', { name: 'Update Password' }));
 

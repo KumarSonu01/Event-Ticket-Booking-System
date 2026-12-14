@@ -18,7 +18,7 @@ describe('LoginPage', () => {
     renderWithProviders(<LoginPage />, { route: '/login' });
 
     await userEvent.type(screen.getByLabelText('Email address'), 'aarav.sharma@stagepass.in');
-    await userEvent.type(screen.getByLabelText('Password'), 'StagePass123!');
+    await userEvent.type(screen.getByLabelText('Password'), 'TestCustomerPassword!742');
     await userEvent.click(screen.getByRole('button', { name: 'Sign In to Stage Pass' }));
 
     await waitFor(() => {
@@ -27,7 +27,7 @@ describe('LoginPage', () => {
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({
       email: 'aarav.sharma@stagepass.in',
-      password: 'StagePass123!',
+      password: 'TestCustomerPassword!742',
     });
   });
 
@@ -42,7 +42,7 @@ describe('LoginPage', () => {
     await userEvent.type(screen.getByLabelText('Full name'), 'Aarav Sharma');
     await userEvent.type(screen.getByLabelText('Age (optional)'), '26');
     await userEvent.type(screen.getByLabelText('Email address'), 'aarav.sharma@stagepass.in');
-    await userEvent.type(screen.getByLabelText('Password'), 'StagePass123!');
+    await userEvent.type(screen.getByLabelText('Password'), 'TestCustomerPassword!742');
     await userEvent.click(screen.getByRole('checkbox'));
 
     await userEvent.click(screen.getByRole('button', { name: 'Create Stage Pass Account' }));

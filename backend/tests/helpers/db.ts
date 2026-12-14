@@ -9,7 +9,11 @@ import { signAdminToken, signAuthToken } from '../../src/common/utils/jwt';
 /** Deletes all rows between tests, keeping the schema intact. */
 export async function resetDatabase(): Promise<void> {
   await prisma.$executeRawUnsafe(
+<<<<<<< HEAD
+    'TRUNCATE TABLE "Booking", "Event", "User", "LoginAttempt" RESTART IDENTITY CASCADE',
+=======
     'TRUNCATE TABLE "AdminAuditLog", "AdminSession", "LoginAttempt", "Booking", "Event", "User" RESTART IDENTITY CASCADE',
+>>>>>>> origin/main
   );
 }
 
@@ -59,6 +63,14 @@ export function tokenFor(user: User): string {
   return signAuthToken({ sub: user.id, role: user.role, email: user.email });
 }
 
+<<<<<<< HEAD
+/** Creates an active admin cookie session for protected-route integration tests. */
+export async function adminCookieFor(user: User): Promise<string> {
+  const sessionId = randomUUID();
+  await prisma.adminSession.create({
+    data: {
+      id: sessionId,
+=======
 /** Signs an admin token without persisting a session (for negative tests). */
 export function adminTokenFor(user: User, sessionId = randomUUID()): string {
   return signAdminToken({ sub: user.id, email: user.email, jti: sessionId });
@@ -68,10 +80,28 @@ export function adminTokenFor(user: User, sessionId = randomUUID()): string {
 export async function adminCookieFor(user: User): Promise<string> {
   const session = await prisma.adminSession.create({
     data: {
+>>>>>>> origin/main
       adminId: user.id,
       expiresAt: new Date(Date.now() + 15 * 60 * 1000),
     },
   });
+<<<<<<< HEAD
+  const token = signAuthToken({
+    sub: user.id,
+    role: 'ADMIN',
+    email: user.email,
+    aud: 'admin',
+    jti: sessionId,
+  });
+  return `sp_admin=${token}`;
+}
+
+/** Returns the cookie and CSRF header used by protected admin mutations. */
+export async function adminSessionHeaders(user: User): Promise<Record<string, string>> {
+  return {
+    Cookie: await adminCookieFor(user),
+    'X-Requested-With': 'Stage-Pass',
+=======
   const token = signAdminToken({ sub: user.id, email: user.email, jti: session.id });
   return `sp_admin=${token}`;
 }
@@ -81,6 +111,7 @@ export async function adminAuthHeaders(user: User): Promise<Record<string, strin
   return {
     Cookie: await adminCookieFor(user),
     'X-Requested-With': 'XMLHttpRequest',
+>>>>>>> origin/main
   };
 }
 

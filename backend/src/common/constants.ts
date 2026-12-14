@@ -13,6 +13,7 @@ export const EVENT_CATEGORIES = [
   'FESTIVAL',
 ] as const;
 export const EVENT_LAYOUTS = ['SEATED', 'STANDING'] as const;
+export const EVENT_STATUSES = ['DRAFT', 'PUBLISHED', 'CANCELLED'] as const;
 export const DEFAULT_TIMEZONE = 'Asia/Kolkata';
 
 /** Admin cookie and session policy. */

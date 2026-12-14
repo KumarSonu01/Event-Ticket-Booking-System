@@ -156,11 +156,25 @@ export function EventImage({
   category,
   className,
   label,
+  src,
 }: {
   category: EventCategory;
   className?: string;
   label?: string;
+  src?: string | null;
 }): JSX.Element {
+  if (src) {
+    return (
+      <div className={clsx('relative overflow-hidden bg-subnav-bg', className)}>
+        <img
+          src={src}
+          alt={label ?? 'Event artwork'}
+          className="h-full w-full object-cover"
+          loading="lazy"
+        />
+      </div>
+    );
+  }
   const icons: Record<EventCategory, string> = {
     CONCERT: 'music_note',
     COMEDY: 'theater_comedy',

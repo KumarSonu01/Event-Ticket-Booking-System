@@ -1,16 +1,26 @@
+import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import type { User } from '@prisma/client';
 import { prisma } from '../../db/prisma';
 import { ApiError } from '../../common/errors';
 import { signAuthToken } from '../../common/utils/jwt';
 import {
+<<<<<<< HEAD
+  clearLoginAttempt,
+  isLoginLocked,
+  loginAttemptKey,
+  recordFailedLogin,
+} from './login-throttle.service';
+=======
   assertLoginAllowed,
   clearLoginFailures,
   recordLoginFailure,
 } from '../../common/utils/login-attempts';
+>>>>>>> origin/main
 import type { LoginInput, RegisterInput } from './auth.schemas';
 
 const BCRYPT_ROUNDS = 10;
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(randomBytes(32).toString('hex'), BCRYPT_ROUNDS);
 
 /** Comparison hash used to keep unknown-email responses timing-safe. */
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync('stage-pass-dummy-password', 10);
@@ -79,6 +89,24 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
  * TOTP pipeline), and every failure counts toward the email-plus-IP lockout.
  * The same message is returned for unknown emails and wrong passwords.
  */
+<<<<<<< HEAD
+export async function loginUser(input: LoginInput, ip: string): Promise<AuthResult> {
+  const loginKey = loginAttemptKey(input.email, ip);
+  if (await isLoginLocked(loginKey)) {
+    throw ApiError.unauthenticated('Email or password is incorrect.');
+  }
+
+  const user = await prisma.user.findUnique({ where: { email: input.email } });
+  const passwordMatches = await bcrypt.compare(
+    input.password,
+    user?.passwordHash ?? DUMMY_PASSWORD_HASH,
+  );
+
+  if (!user || !passwordMatches || user.role !== 'CUSTOMER') {
+    await recordFailedLogin(loginKey);
+    throw ApiError.unauthenticated('Email or password is incorrect.');
+  }
+=======
 export async function loginUser(
   input: LoginInput,
   meta: { ip: string | null },
@@ -95,6 +123,9 @@ export async function loginUser(
   }
 
   await clearLoginFailures('customer', input.email, meta.ip);
+>>>>>>> origin/main
+
+  await clearLoginAttempt(loginKey);
 
   return {
     token: signAuthToken({ sub: user.id, role: user.role, email: user.email }),

@@ -4,6 +4,9 @@ export type Role = 'CUSTOMER' | 'ADMIN';
 /** Event layout determines the booking experience. */
 export type EventLayout = 'SEATED' | 'STANDING';
 
+/** Publication state controlled by the organiser console. */
+export type EventPublicationStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED';
+
 /** Event categories stored by the API. */
 export type EventCategory =
   | 'CONCERT'
@@ -31,11 +34,15 @@ export interface Event {
   name: string;
   headliner: string | null;
   venue: string;
+  description: string | null;
   category: EventCategory;
   layout: EventLayout;
   dateTime: string;
   priceCents: number;
   seatsAvailable: number;
+  imageDataUrl: string | null;
+  status: EventPublicationStatus;
+  archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -60,11 +67,14 @@ export interface Booking {
     name: string;
     headliner: string | null;
     venue: string;
+    description: string | null;
     category: EventCategory;
     layout: EventLayout;
     dateTime: string;
     priceCents: number;
     seatsAvailable: number;
+    imageDataUrl: string | null;
+    status: EventPublicationStatus;
   };
 }
 

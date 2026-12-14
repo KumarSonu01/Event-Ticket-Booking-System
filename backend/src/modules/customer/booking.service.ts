@@ -24,11 +24,14 @@ export interface BookingDto {
     name: string;
     headliner: string | null;
     venue: string;
+    description: string | null;
     category: Event['category'];
     layout: Event['layout'];
     dateTime: string;
     priceCents: number;
     seatsAvailable: number;
+    imageDataUrl: string | null;
+    status: Event['status'];
   };
 }
 
@@ -50,11 +53,14 @@ export function toBookingDto(booking: BookingWithEvent): BookingDto {
       name: booking.event.name,
       headliner: booking.event.headliner,
       venue: booking.event.venue,
+      description: booking.event.description,
       category: booking.event.category,
       layout: booking.event.layout,
       dateTime: booking.event.dateTime.toISOString(),
       priceCents: booking.event.priceCents,
       seatsAvailable: booking.event.seatsAvailable,
+      imageDataUrl: booking.event.imageDataUrl,
+      status: booking.event.status,
     },
   };
 }
@@ -104,6 +110,12 @@ export async function bookTickets(
     if (!event) {
       throw ApiError.notFound('Event not found.');
     }
+    if (event.archivedAt) {
+      throw new ApiError(409, 'EVENT_ARCHIVED', 'This event is no longer available for booking.');
+    }
+    if (event.status !== 'PUBLISHED') {
+      throw new ApiError(409, 'EVENT_NOT_PUBLISHED', 'This event is not open for booking.');
+    }
     if (hasStarted(event.dateTime)) {
       throw new ApiError(409, 'EVENT_STARTED', 'This event has already started.');
     }
@@ -114,6 +126,8 @@ export async function bookTickets(
     const updated = await tx.event.updateMany({
       where: {
         id: eventId,
+        archivedAt: null,
+        status: 'PUBLISHED',
         seatsAvailable: { gte: tickets },
         dateTime: { gt: new Date() },
       },
@@ -124,6 +138,12 @@ export async function bookTickets(
       const latest = await tx.event.findUnique({ where: { id: eventId } });
       if (!latest) {
         throw ApiError.notFound('Event not found.');
+      }
+      if (latest.archivedAt) {
+        throw new ApiError(409, 'EVENT_ARCHIVED', 'This event is no longer available for booking.');
+      }
+      if (latest.status !== 'PUBLISHED') {
+        throw new ApiError(409, 'EVENT_NOT_PUBLISHED', 'This event is not open for booking.');
       }
       if (hasStarted(latest.dateTime)) {
         throw new ApiError(409, 'EVENT_STARTED', 'This event has already started.');

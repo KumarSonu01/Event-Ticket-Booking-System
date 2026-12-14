@@ -38,13 +38,13 @@ const CATEGORY_TILES: Array<{ label: string; category: EventCategory; icon: stri
   },
 ];
 
-const FEATURED_CODE = 'MB-201';
+const FEATURED_FALLBACK_CODE = '—';
 
 /** Customer home page mirroring the Stitch home screen. */
 export function HomePage(): JSX.Element {
   const { data, isPending, isError } = useEvents({});
   const events = data?.events ?? [];
-  const featured = events.find((event) => event.eventCode === FEATURED_CODE) ?? events[0] ?? null;
+  const featured = events[0] ?? null;
   const recommended = events.slice(0, 4);
   const splitEvents = [events.find((event) => event.category === 'THEATRE'), events.find((event) => event.category === 'FESTIVAL')].filter(
     (event): event is NonNullable<typeof event> => Boolean(event),
@@ -58,6 +58,7 @@ export function HomePage(): JSX.Element {
             {featured ? (
               <EventImage
                 category={featured.category}
+                src={featured.imageDataUrl}
                 label={`${featured.name} artwork`}
                 className="absolute inset-0 h-full w-full"
               />
@@ -71,7 +72,7 @@ export function HomePage(): JSX.Element {
                   Featured Tonight
                 </span>
                 <span className="font-mono text-mono-md text-on-header bg-header-bg/80 px-gutter-sm py-gutter-xs rounded-sm">
-                  {featured?.eventCode ?? 'SP-100'}
+                  {featured?.eventCode ?? FEATURED_FALLBACK_CODE}
                 </span>
               </div>
               <h1 className="font-headline text-display-lg text-on-header text-balance">
@@ -129,7 +130,7 @@ export function HomePage(): JSX.Element {
           </p>
         ) : recommended.length === 0 ? (
           <p className="font-body text-body-md text-light-on-surface-variant">
-            No upcoming shows right now.
+            No events yet. Check back soon.
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
@@ -182,7 +183,7 @@ export function HomePage(): JSX.Element {
 
         {splitEvents.length === 0 ? (
           <p className="font-body text-body-md text-light-on-surface-variant">
-            Theatre and festival programming returns soon.
+            No theatre or festival events yet.
           </p>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">

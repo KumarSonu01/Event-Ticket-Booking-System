@@ -1,25 +1,79 @@
 # Test Report
 
-**Run date:** 13 December 2026  
-**Environment:** Windows 11, Node.js 20+, PostgreSQL 16.4 (local), Chrome 143  
-**Commands:** `npm test`, `npm run test:coverage` in `backend/` and `frontend/`
+## Verification performed
 
-## Summary
+| Check | Result |
+|---|---|
+| `backend`: `npx tsc --noEmit` | Passed |
+| `backend`: `npm run build` | Passed |
+| `backend`: `npm test` | Passed: 11 suites, 158 tests against PostgreSQL |
+| `backend`: `npx prisma validate` | Passed |
+| `backend`: `npm run seed:admin` | Passed: created `admin@stagepass.local` |
+| `frontend`: `npx tsc --noEmit` | Passed |
+| `frontend`: `npm test -- --run` | Passed: 11 files, 42 tests |
+| `frontend`: `npm run build` | Passed: TypeScript, Vite production build, and built-client credential scan |
+| Required source scan: `rg "STAGEPASS\|ADMIN_PASSWORD\|ADMIN_ACCESS_CODE" frontend --glob "!node_modules/**"` | No matches |
+| `rg -i "totp\|otplib" backend/src backend/scripts frontend/src` | No matches |
+| Hardcoded production event data scan | No matches outside deterministic test fixtures |
+| Malformed JSON request | `400 VALIDATION_ERROR`, not a 500 |
 
+<<<<<<< HEAD
+## Runtime verification
+=======
 | Suite | Test files | Tests | Result |
 |-------|-----------:|------:|--------|
 | Backend (Jest + Supertest) | 10 | 157 | ✅ 157 passing |
 | Frontend (Vitest + Testing Library) | 12 | 45 | ✅ 45 passing |
 | **Total** | **22** | **202** | **✅ 202 passing** |
+>>>>>>> origin/main
 
-No skipped, todo or focused tests. Backend tests run serially (`--runInBand`)
-against the real PostgreSQL database `stage_pass_test`; the global setup applies
-Prisma migrations before the suite starts.
+The API was started with `npm run dev` and exercised end to end against the
+development PostgreSQL database.
 
-## Coverage
+| Scenario | Result |
+|---|---|
+| Customer registration | `201`, role `CUSTOMER` |
+| Customer login | `200`, bearer token issued |
+| Customer event search | `200` |
+| Seeded admin login (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) | `200`, `sp_admin` cookie set |
+| `GET /api/admin/auth/session` with cookie | `200` with the admin profile |
+| Create event as `DRAFT` | `201`; absent from public search |
+| `PATCH` status to `PUBLISHED` | `200`; immediately present in public search |
+| `PATCH` status to `CANCELLED` | `200`; absent from public search |
+| Delete event without bookings | `204`; removed from the admin list |
+| Customer token on `/api/admin/events` | `403` |
+| Admin cookie on `/api/users/me` | `403` |
+| No cookie on `/api/admin/events` | `401` |
+| Admin logout | `204`; the next session check returns `401` |
 
-### Backend
+No `500` response occurred in any normal customer or admin flow. The only 500
+found during verification came from a deliberately malformed JSON body; a
+regression test now pins that case to `400 VALIDATION_ERROR`.
 
+<<<<<<< HEAD
+## Behaviour coverage
+
+Backend Jest suites cover customer registration/login/logout sessions, duplicate
+and invalid registration, login throttling, bearer-token authentication, role
+separation, admin cookie sessions, logout revocation, audit rows, event CRUD,
+draft/published/cancelled visibility, seat expansion, soft deletion when
+bookings exist, booking atomicity, cancellation, profile updates, search filters,
+and image/JSON validation.
+
+Frontend Vitest suites cover the locked admin gate, email + password admin login
+with no authenticator field, event creation, publish/unpublish/cancel, deletion
+confirmation, status filtering, generic login errors, customer route guards,
+customer sign-in, bookings, profile updates, the empty events state, and shared
+API behaviour.
+
+## Remaining notes
+
+- Dependency installation reports 24 audit findings (19 moderate, 5 high);
+  dependency remediation was not part of this verification.
+- Test-only fixtures in `frontend/src/test/utils.tsx` continue to create sample
+  event objects for component tests. They are never bundled into the app and are
+  not a source of runtime event data.
+=======
 ```
 Statements   : 95.03%
 Branches     : 80.23%
@@ -134,3 +188,4 @@ public API base URL.
 - There is no automated browser E2E suite in CI; the Playwright captures are a
   verification artifact, while all behaviour is covered by Jest/Vitest tests.
 - Password reset by email is out of scope; the UI shows an informational notice.
+>>>>>>> origin/main

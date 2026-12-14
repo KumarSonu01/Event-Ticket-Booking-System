@@ -69,7 +69,7 @@ export function EventCard({ event, dense = false }: { event: Event; dense?: bool
     <article className="bg-card-white rounded-md border border-light-outline-variant shadow-sm overflow-hidden flex flex-col justify-between h-full">
       <div>
         <div className={clsx('relative overflow-hidden', dense ? 'h-64' : 'h-56')}>
-          <EventImage category={event.category} label={`${event.name} artwork`} className="h-full w-full" />
+          <EventImage category={event.category} label={`${event.name} artwork`} src={event.imageDataUrl} className="h-full w-full" />
           <span
             role="status"
             className={clsx(
@@ -144,7 +144,7 @@ export function SplitEventCard({ event }: { event: Event }): JSX.Element {
   return (
     <article className="bg-card-white rounded-md border border-light-outline-variant shadow-sm overflow-hidden grid grid-cols-1 sm:grid-cols-5 h-full">
       <div className="relative sm:col-span-2 min-h-48">
-        <EventImage category={event.category} label={`${event.name} artwork`} className="h-full w-full" />
+        <EventImage category={event.category} label={`${event.name} artwork`} src={event.imageDataUrl} className="h-full w-full" />
         <span className="absolute top-gutter-sm left-gutter-sm font-mono text-mono-md bg-header-bg/90 text-on-header px-gutter-sm py-gutter-xs rounded-sm">
           {event.eventCode}
         </span>

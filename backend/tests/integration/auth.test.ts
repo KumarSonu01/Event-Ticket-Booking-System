@@ -72,6 +72,15 @@ describe('POST /api/auth/register', () => {
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
     expect(response.body.error.details[0].field).toBe('email');
   });
+
+  it('rejects malformed JSON with 400 VALIDATION_ERROR instead of a 500', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .set('Content-Type', 'application/json')
+      .send('{"name": "Broken"');
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
 });
 
 describe('POST /api/auth/login', () => {
@@ -99,7 +108,26 @@ describe('POST /api/auth/login', () => {
     expect(unknownEmail.body.error.message).toBe(wrongPassword.body.error.message);
   });
 
+<<<<<<< HEAD
+  it('locks customer login attempts after five failures for the same email and IP', async () => {
+    const user = await createUser({ email: 'rate-limited@example.com' });
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const response = await request(app)
+        .post('/api/auth/login')
+        .send({ email: user.email, password: 'WrongPassword!' });
+      expect(response.status).toBe(401);
+      expect(response.body.error.message).toBe('Email or password is incorrect.');
+    }
+
+    const lockedAttempt = await prisma.loginAttempt.findFirst();
+    expect(lockedAttempt?.failures).toBe(5);
+    expect(lockedAttempt?.lockedUntil?.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('does not authenticate administrators through the customer login pipeline', async () => {
+=======
   it('never authenticates admins through the customer pipeline', async () => {
+>>>>>>> origin/main
     await createUser({ email: 'admin@example.com', role: 'ADMIN' });
     const response = await request(app)
       .post('/api/auth/login')
@@ -107,6 +135,9 @@ describe('POST /api/auth/login', () => {
 
     expect(response.status).toBe(401);
     expect(response.body.error.message).toBe('Email or password is incorrect.');
+<<<<<<< HEAD
+    expect(response.body.token).toBeUndefined();
+=======
   });
 
   it('rejects a legacy accessCode field outright', async () => {
@@ -117,6 +148,7 @@ describe('POST /api/auth/login', () => {
 
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
+>>>>>>> origin/main
   });
 });
 
@@ -136,7 +168,7 @@ describe('protected routes', () => {
     const user = await createUser();
     const expired = jwt.sign(
       { sub: user.id, role: user.role, email: user.email, exp: Math.floor(Date.now() / 1000) - 10 },
-      env.JWT_SECRET,
+      env.SESSION_SECRET,
     );
     const response = await request(app).get('/api/events').set('Authorization', `Bearer ${expired}`);
     expect(response.status).toBe(401);

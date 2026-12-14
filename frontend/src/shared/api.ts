@@ -1,8 +1,12 @@
 import type { ApiErrorBody, ApiFieldDetail } from './types';
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
+const API_URL = import.meta.env.VITE_API_URL;
 const SESSION_KEY = 'stage-pass.session';
 const ADMIN_SESSION_KEY = 'stage-pass.admin';
+
+if (!API_URL) {
+  throw new Error('VITE_API_URL must be configured for the frontend.');
+}
 
 /** Error thrown by the API client, preserving the server error code. */
 export class ApiError extends Error {
@@ -64,7 +68,13 @@ export function readAdminSession<T>(): AdminSession & { user: T } | null {
   } catch {
     return null;
   }
+<<<<<<< HEAD
+  if (init.method && !['GET', 'HEAD', 'OPTIONS'].includes(init.method.toUpperCase())) {
+    headers.set('X-Requested-With', 'Stage-Pass');
+  }
+=======
 }
+>>>>>>> origin/main
 
 /** Caches the public admin profile for a friendlier first paint. */
 export function writeAdminSession(user: unknown): void {
@@ -80,7 +90,15 @@ export function clearAdminSession(): void {
 async function send<T>(path: string, init: RequestInit): Promise<T> {
   let response: Response;
   try {
+<<<<<<< HEAD
+    response = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers,
+      credentials: 'include',
+    });
+=======
     response = await fetch(`${API_URL}${path}`, init);
+>>>>>>> origin/main
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the Stage Pass API.');
   }

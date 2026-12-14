@@ -42,12 +42,12 @@ describe('profile endpoints', () => {
     expect(response.body.passwordHash).toBeUndefined();
   });
 
-  it('404s when the token points at a deleted user', async () => {
+  it('rejects a token that points at a deleted user', async () => {
     const user = await createUser();
     const token = tokenFor(user);
     await prisma.user.delete({ where: { id: user.id } });
     const response = await request(app).get('/api/users/me').set('Authorization', `Bearer ${token}`);
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(401);
   });
 
   it('updates name, age and email', async () => {
@@ -131,14 +131,26 @@ describe('POST /api/users/me/password', () => {
 });
 
 describe('PUT /api/users/me/avatar', () => {
+<<<<<<< HEAD
+  async function createPngDataUrl(): Promise<string> {
+    const bytes = await sharp({
+      create: { width: 1, height: 1, channels: 3, background: { r: 0, g: 0, b: 0 } },
+    })
+      .png()
+      .toBuffer();
+    return `data:image/png;base64,${bytes.toString('base64')}`;
+  }
+=======
   const pngBytes = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
     'base64',
   );
   const validPng = `data:image/png;base64,${pngBytes.toString('base64')}`;
+>>>>>>> origin/main
 
   it('stores a supported image data URL', async () => {
     const user = await createUser();
+    const validPng = await createPngDataUrl();
     const response = await request(app)
       .put('/api/users/me/avatar')
       .set('Authorization', `Bearer ${tokenFor(user)}`)
@@ -204,6 +216,16 @@ describe('PUT /api/users/me/avatar', () => {
       .put('/api/users/me/avatar')
       .set('Authorization', `Bearer ${tokenFor(user)}`)
       .send({ dataUrl });
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects image data whose bytes do not decode as the declared format', async () => {
+    const user = await createUser();
+    const response = await request(app)
+      .put('/api/users/me/avatar')
+      .set('Authorization', `Bearer ${tokenFor(user)}`)
+      .send({ dataUrl: `data:image/png;base64,${Buffer.from('not-an-image').toString('base64')}` });
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });

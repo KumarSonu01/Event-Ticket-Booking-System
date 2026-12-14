@@ -7,6 +7,22 @@ export interface AuthTokenPayload {
   sub: string;
   role: Role;
   email: string;
+<<<<<<< HEAD
+  aud?: 'customer' | 'admin';
+  jti?: string;
+}
+
+/** Signs a JWT for the given user identity. */
+export function signAuthToken(payload: AuthTokenPayload): string {
+  const { aud, jti, ...claims } = payload;
+  const audience = aud ?? (payload.role === 'ADMIN' ? 'admin' : 'customer');
+  const options: SignOptions = {
+    audience,
+    expiresIn: audience === 'admin' ? '15m' : (env.SESSION_EXPIRES_IN as SignOptions['expiresIn']),
+    ...(jti ? { jwtid: jti } : {}),
+  };
+  return jwt.sign(claims, env.SESSION_SECRET, options);
+=======
   aud: 'customer';
 }
 
@@ -43,6 +59,7 @@ export function signAdminToken(payload: { sub: string; email: string; jti: strin
     env.JWT_SECRET,
     { expiresIn: '15m', audience: 'admin', jwtid: payload.jti },
   );
+>>>>>>> origin/main
 }
 
 /**
@@ -51,6 +68,23 @@ export function signAdminToken(payload: { sub: string; email: string; jti: strin
  *
  * @throws JsonWebTokenError / TokenExpiredError when the token is invalid.
  */
+<<<<<<< HEAD
+export function verifyAuthToken(token: string): AuthTokenPayload {
+  const decoded = jwt.verify(token, env.SESSION_SECRET, { audience: ['customer', 'admin'] });
+  if (typeof decoded === 'string') {
+    throw new jwt.JsonWebTokenError('Malformed token payload.');
+  }
+  const { sub, role, email, aud, jti } = decoded as Record<string, unknown>;
+  if (
+    typeof sub !== 'string' ||
+    (role !== 'CUSTOMER' && role !== 'ADMIN') ||
+    typeof email !== 'string' ||
+    (aud !== 'customer' && aud !== 'admin') ||
+    (aud === 'customer' && role !== 'CUSTOMER') ||
+    (aud === 'admin' && role !== 'ADMIN') ||
+    (jti !== undefined && typeof jti !== 'string')
+  ) {
+=======
 export function verifyToken(token: string): Omit<AuthTokenPayload, 'aud'> & { aud?: string; jti?: string } {
   const decoded = jwt.verify(token, env.JWT_SECRET) as RawClaims;
   if (typeof decoded !== 'object' || decoded === null) {
@@ -58,10 +92,18 @@ export function verifyToken(token: string): Omit<AuthTokenPayload, 'aud'> & { au
   }
   const { sub, role, email, aud, jti } = decoded;
   if (typeof sub !== 'string' || typeof role !== 'string' || typeof email !== 'string') {
+>>>>>>> origin/main
     throw new jwt.JsonWebTokenError('Malformed token payload.');
   }
   return {
     sub,
+<<<<<<< HEAD
+    role,
+    email,
+    aud,
+    ...(typeof jti === 'string' ? { jti } : {}),
+  };
+=======
     role: role as Role,
     email,
     ...(typeof aud === 'string' ? { aud } : {}),
@@ -93,4 +135,5 @@ export function verifyAdminToken(token: string): AdminTokenPayload {
     aud: 'admin',
     jti: decoded.jti,
   };
+>>>>>>> origin/main
 }

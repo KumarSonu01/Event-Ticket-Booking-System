@@ -52,7 +52,7 @@ function CustomerHeader(): JSX.Element {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search for concerts, comedy, theatre, sports or event codes (SP-100)..."
+              placeholder="Search for concerts, comedy, theatre, sports or event codes..."
               aria-label="Search events"
               className="w-full rounded bg-card-white text-light-on-surface placeholder:text-light-on-surface-variant pl-10 pr-gutter-md py-gutter-sm text-body-md border-0 focus:ring-2 focus:ring-light-primary"
             />
