@@ -58,9 +58,6 @@ const priceRupees = z
 
 const singleString = z.string();
 
-/** Schema for `GET /api/events`: the list endpoint accepts no query string. */
-export const listEventsQuerySchema = z.object({}).strict();
-
 /** Parsed, normalised search criteria shared by customer and admin listing. */
 export interface SearchFilters {
   name?: string;

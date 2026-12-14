@@ -32,21 +32,15 @@ export function ForbiddenPage(): JSX.Element {
 }
 
 /**
- * Customer route guard. Logged-out visitors are sent to /login; a browser
- * holding only an admin cookie is sent to the organiser console instead.
+ * Customer route guard. Logged-out visitors are sent to /login; admins are
+ * redirected to their own console.
  */
 export function RequireCustomer(): JSX.Element {
-  const { isAuthenticated, user, isAdmin } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const location = useLocation();
 
   if (!isAuthenticated || !user) {
-    return (
-      <Navigate
-        to={isAdmin ? '/admin' : '/login'}
-        replace
-        {...(isAdmin ? {} : { state: { from: location.pathname + location.search } })}
-      />
-    );
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
   if (user.role === 'ADMIN') {
     return <Navigate to="/admin" replace />;
@@ -55,10 +49,8 @@ export function RequireCustomer(): JSX.Element {
 }
 
 /**
- * Role-aware route guard. ADMIN routes are satisfied by the cookie-backed admin
- * session; customer routes by the bearer session. A signed-in visitor on the
- * wrong tree sees the 403 page. When `allowAnonymous` is set the page (and its
- * Access Gate) renders while locked.
+ * Admin route guard. When `allowAnonymous` is set the page (and its Access
+ * Gate) renders while locked; a customer sees the 403 page.
  */
 export function RequireRole({
   role,
@@ -69,10 +61,14 @@ export function RequireRole({
   allowAnonymous?: boolean;
   children: ReactNode;
 }): JSX.Element {
-  const { isAuthenticated, user, isAdmin } = useAuth();
-  const hasRole = role === 'ADMIN' ? isAdmin : Boolean(isAuthenticated && user?.role === role);
+  const { isAuthenticated, user } = useAuth();
 
-  if (hasRole || allowAnonymous) return <>{children}</>;
-  if (isAuthenticated || isAdmin) return <ForbiddenPage />;
-  return <Navigate to="/login" replace />;
+  if (!isAuthenticated || !user) {
+    if (allowAnonymous) return <>{children}</>;
+    return <Navigate to="/login" replace />;
+  }
+  if (user.role !== role) {
+    return <ForbiddenPage />;
+  }
+  return <>{children}</>;
 }

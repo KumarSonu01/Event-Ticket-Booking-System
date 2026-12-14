@@ -105,7 +105,6 @@ export async function updateAvatar(
       { field: 'dataUrl', message: 'Avatar must be a PNG, JPEG or WebP image.' },
     ]);
   }
-<<<<<<< HEAD
   const mimeType = match[1] as (typeof ALLOWED_AVATAR_MIME_TYPES)[number];
   if (!ALLOWED_AVATAR_MIME_TYPES.includes(mimeType)) {
     throw ApiError.validation('Unsupported image type.', [
@@ -116,44 +115,12 @@ export async function updateAvatar(
   const imageBytes = Buffer.from(base64, 'base64');
   const byteLength = imageBytes.length;
   if (byteLength > MAX_AVATAR_BYTES) {
-=======
-
-  const declaredType = match[1] as (typeof ALLOWED_AVATAR_MIME_TYPES)[number];
-  const bytes = Buffer.from(match[2], 'base64');
-  if (bytes.length > MAX_AVATAR_BYTES) {
->>>>>>> origin/main
     throw ApiError.validation('Avatar must be 300 KB or smaller.', [
       { field: 'dataUrl', message: 'Avatar must be 300 KB or smaller.' },
     ]);
   }
 
-<<<<<<< HEAD
   await validateDecodedAvatar(imageBytes, mimeType);
-=======
-  let detectedType: (typeof ALLOWED_AVATAR_MIME_TYPES)[number] | null = null;
-  try {
-    const image = sharp(bytes, { failOn: 'error', limitInputPixels: 40_000_000 });
-    const metadata = await image.metadata();
-    if (metadata.format === 'png') detectedType = 'image/png';
-    if (metadata.format === 'jpeg') detectedType = 'image/jpeg';
-    if (metadata.format === 'webp') detectedType = 'image/webp';
-    await image.resize({ width: 1, height: 1, fit: 'inside' }).toBuffer();
-  } catch {
-    detectedType = null;
-  }
-
-  if (!detectedType) {
-    throw ApiError.validation('Avatar must be a PNG, JPEG or WebP image.', [
-      { field: 'dataUrl', message: 'Avatar must be a PNG, JPEG or WebP image.' },
-    ]);
-  }
-  if (detectedType !== declaredType) {
-    throw ApiError.validation('Avatar content does not match the declared image type.', [
-      { field: 'dataUrl', message: 'Avatar content does not match the declared image type.' },
-    ]);
-  }
-
->>>>>>> origin/main
   const updated = await prisma.user.update({
     where: { id: userId },
     data: { avatarDataUrl: input.dataUrl },

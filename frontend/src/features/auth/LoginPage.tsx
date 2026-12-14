@@ -34,7 +34,7 @@ export function LoginPage(): JSX.Element {
     try {
       const result = await login({ email: email.trim(), password });
       storeSession(result);
-      navigate(from, { replace: true });
+      navigate(result.user.role === 'ADMIN' ? '/admin' : from, { replace: true });
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Could not sign in.');
     } finally {

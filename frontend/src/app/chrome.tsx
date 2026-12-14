@@ -248,8 +248,8 @@ export function CustomerLayout(): JSX.Element {
 
 /** Admin chrome — deliberately contains no customer navigation. */
 export function AdminLayout({ children }: { children: ReactNode }): JSX.Element {
-  const { isAdmin } = useAuth();
-  const unlocked = isAdmin;
+  const { user } = useAuth();
+  const unlocked = user?.role === 'ADMIN';
 
   return (
     <div className="min-h-screen flex flex-col bg-neutral-canvas">

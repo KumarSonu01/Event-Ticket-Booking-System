@@ -19,7 +19,7 @@ export const registerSchema = z
   })
   .strict();
 
-/** Schema for `POST /api/auth/login` (customer pipeline only). */
+/** Schema for `POST /api/auth/login`. */
 export const loginSchema = z
   .object({
     email,

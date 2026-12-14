@@ -13,8 +13,6 @@ export type ApiErrorCode =
   | 'EVENT_NOT_PUBLISHED'
   | 'TOO_MANY_ATTEMPTS'
   | 'INVALID_TICKET_COUNT'
-  | 'TOO_MANY_ATTEMPTS'
-  | 'CSRF_FAILED'
   | 'INTERNAL_ERROR';
 
 /** A field-level validation detail. */
