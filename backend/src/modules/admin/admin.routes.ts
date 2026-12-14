@@ -1,7 +1,11 @@
 import { Router } from 'express';
 import { requireAdminSession, requireCsrfHeader } from '../../common/middleware/auth';
 import { validate } from '../../common/middleware/validate';
+<<<<<<< HEAD
 import { emptyBodySchema, emptyQuerySchema } from '../../common/validation.schemas';
+=======
+import { idParamSchema } from '../../common/schemas';
+>>>>>>> origin/main
 import {
   addSeatsSchema,
   adminListQuerySchema,
@@ -25,11 +29,16 @@ import {
   updateEventController,
 } from './admin.controller';
 
+<<<<<<< HEAD
 const adminOnly = [requireAdminSession] as const;
+=======
+/** Cookie session plus anti-CSRF header for every mutating admin route. */
+const adminOnly = [requireAdminSession, requireCsrfHeader] as const;
+>>>>>>> origin/main
 
 /**
- * Admin-only event management routes. Every route requires an authenticated
- * ADMIN, so customers receive `403`.
+ * Admin-only event management routes. Every route requires an unrevoked
+ * `sp_admin` cookie whose user still exists and has role ADMIN.
  */
 export const adminRouter = Router();
 
@@ -56,13 +65,31 @@ adminRouter.post(
 
 adminRouter.get(
   '/admin/events',
-  ...adminOnly,
+  requireAdminSession,
   validate(adminListQuerySchema, 'query'),
   listAllEventsController,
 );
+<<<<<<< HEAD
+=======
+adminRouter.post('/events', ...adminOnly, validate(createEventSchema), createEventController);
+adminRouter.put(
+  '/events/:id',
+  ...adminOnly,
+  validate(idParamSchema, 'params'),
+  validate(updateEventSchema),
+  updateEventController,
+);
+adminRouter.delete(
+  '/events/:id',
+  ...adminOnly,
+  validate(idParamSchema, 'params'),
+  deleteEventController,
+);
+>>>>>>> origin/main
 adminRouter.post(
   '/admin/events',
   ...adminOnly,
+<<<<<<< HEAD
   requireCsrfHeader,
   validate(emptyQuerySchema, 'query'),
   validate(createEventSchema),
@@ -108,6 +135,9 @@ adminRouter.post(
   requireCsrfHeader,
   validate(emptyQuerySchema, 'query'),
   validate(eventIdParamsSchema, 'params'),
+=======
+  validate(idParamSchema, 'params'),
+>>>>>>> origin/main
   validate(addSeatsSchema),
   addSeatsController,
 );

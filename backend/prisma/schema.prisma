@@ -40,6 +40,7 @@ enum EventStatus {
 }
 
 model User {
+<<<<<<< HEAD
   id                 String           @id @default(uuid())
   name               String
   email              String           @unique
@@ -51,6 +52,54 @@ model User {
   bookings           Booking[]
   adminSessions      AdminSession[]
   adminAuditLogs     AdminAuditLog[]
+=======
+  id            String    @id @default(uuid())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  role          Role      @default(CUSTOMER)
+  age           Int?
+  avatarDataUrl String?
+  totpSecret    String?
+  createdAt     DateTime  @default(now())
+  bookings      Booking[]
+  adminSessions AdminSession[]
+  auditLogs     AdminAuditLog[]
+}
+
+model AdminSession {
+  id        String    @id @default(uuid())
+  adminId   String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime  @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  admin     User      @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid())
+  adminId    String?
+  action     String
+  entityType String
+  entityId   String?
+  ip         String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+  admin      User?    @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([adminId])
+  @@index([createdAt])
+}
+
+model LoginAttempt {
+  id              String    @id @default(uuid())
+  key             String    @unique
+  attempts        Int       @default(0)
+  windowStartedAt DateTime  @db.Timestamptz(6)
+  lockedUntil     DateTime? @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt
+>>>>>>> origin/main
 }
 
 model Event {

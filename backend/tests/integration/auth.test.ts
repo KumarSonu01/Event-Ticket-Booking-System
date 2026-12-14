@@ -108,6 +108,7 @@ describe('POST /api/auth/login', () => {
     expect(unknownEmail.body.error.message).toBe(wrongPassword.body.error.message);
   });
 
+<<<<<<< HEAD
   it('locks customer login attempts after five failures for the same email and IP', async () => {
     const user = await createUser({ email: 'rate-limited@example.com' });
     for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -124,6 +125,9 @@ describe('POST /api/auth/login', () => {
   });
 
   it('does not authenticate administrators through the customer login pipeline', async () => {
+=======
+  it('never authenticates admins through the customer pipeline', async () => {
+>>>>>>> origin/main
     await createUser({ email: 'admin@example.com', role: 'ADMIN' });
     const response = await request(app)
       .post('/api/auth/login')
@@ -131,7 +135,20 @@ describe('POST /api/auth/login', () => {
 
     expect(response.status).toBe(401);
     expect(response.body.error.message).toBe('Email or password is incorrect.');
+<<<<<<< HEAD
     expect(response.body.token).toBeUndefined();
+=======
+  });
+
+  it('rejects a legacy accessCode field outright', async () => {
+    await createUser({ email: 'customer2@example.com' });
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'customer2@example.com', password: 'Password@123', accessCode: 'anything' });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+>>>>>>> origin/main
   });
 });
 

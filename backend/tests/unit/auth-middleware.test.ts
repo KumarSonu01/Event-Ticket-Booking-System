@@ -57,6 +57,7 @@ describe('requireAuth', () => {
 });
 
 describe('requireRole', () => {
+<<<<<<< HEAD
   it('allows a matching role', async () => {
     const req: Partial<Request> = { auth: { sub: 'u1', role: 'ADMIN', email: 'a@b.com' } };
     const next = await run(requireRole('ADMIN'), req);
@@ -66,14 +67,31 @@ describe('requireRole', () => {
   it('rejects a customer on an admin route with 403 and a clear message', async () => {
     const req: Partial<Request> = { auth: { sub: 'u1', role: 'CUSTOMER', email: 'a@b.com' } };
     const next = await run(requireRole('ADMIN'), req);
+=======
+  it('allows a matching role', () => {
+    const req: Partial<Request> = { auth: { sub: 'u1', role: 'ADMIN', email: 'a@b.com', aud: 'customer' } };
+    const next = run(requireRole('ADMIN'), req);
+    expect(next).toHaveBeenCalledWith();
+  });
+
+  it('rejects a customer on an admin route with 403 and a clear message', () => {
+    const req: Partial<Request> = { auth: { sub: 'u1', role: 'CUSTOMER', email: 'a@b.com', aud: 'customer' } };
+    const next = run(requireRole('ADMIN'), req);
+>>>>>>> origin/main
     const error = capturedError(next);
     expect(error.status).toBe(403);
     expect(error.message).toMatch(/admin access/i);
   });
 
+<<<<<<< HEAD
   it('rejects an admin on a customer route with 403 and a clear message', async () => {
     const req: Partial<Request> = { auth: { sub: 'u1', role: 'ADMIN', email: 'a@b.com' } };
     const next = await run(requireRole('CUSTOMER'), req);
+=======
+  it('rejects an admin on a customer route with 403 and a clear message', () => {
+    const req: Partial<Request> = { auth: { sub: 'u1', role: 'ADMIN', email: 'a@b.com', aud: 'customer' } };
+    const next = run(requireRole('CUSTOMER'), req);
+>>>>>>> origin/main
     const error = capturedError(next);
     expect(error.status).toBe(403);
     expect(error.message).toMatch(/customer access/i);

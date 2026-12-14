@@ -5,15 +5,25 @@ import { prisma } from '../../db/prisma';
 import { ApiError } from '../../common/errors';
 import { signAuthToken } from '../../common/utils/jwt';
 import {
+<<<<<<< HEAD
   clearLoginAttempt,
   isLoginLocked,
   loginAttemptKey,
   recordFailedLogin,
 } from './login-throttle.service';
+=======
+  assertLoginAllowed,
+  clearLoginFailures,
+  recordLoginFailure,
+} from '../../common/utils/login-attempts';
+>>>>>>> origin/main
 import type { LoginInput, RegisterInput } from './auth.schemas';
 
 const BCRYPT_ROUNDS = 10;
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(randomBytes(32).toString('hex'), BCRYPT_ROUNDS);
+
+/** Comparison hash used to keep unknown-email responses timing-safe. */
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync('stage-pass-dummy-password', 10);
 
 /** Public representation of a user (never includes the password hash). */
 export interface PublicUser {
@@ -75,9 +85,11 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
 }
 
 /**
- * Authenticates a user. Login failures always return the same message so the
- * API never reveals whether an email exists.
+ * Authenticates a customer. Admin accounts are refused here (they must use the
+ * TOTP pipeline), and every failure counts toward the email-plus-IP lockout.
+ * The same message is returned for unknown emails and wrong passwords.
  */
+<<<<<<< HEAD
 export async function loginUser(input: LoginInput, ip: string): Promise<AuthResult> {
   const loginKey = loginAttemptKey(input.email, ip);
   if (await isLoginLocked(loginKey)) {
@@ -94,6 +106,24 @@ export async function loginUser(input: LoginInput, ip: string): Promise<AuthResu
     await recordFailedLogin(loginKey);
     throw ApiError.unauthenticated('Email or password is incorrect.');
   }
+=======
+export async function loginUser(
+  input: LoginInput,
+  meta: { ip: string | null },
+): Promise<AuthResult> {
+  await assertLoginAllowed('customer', input.email, meta.ip);
+
+  const user = await prisma.user.findUnique({ where: { email: input.email } });
+  const passwordHash = user?.role === 'CUSTOMER' ? user.passwordHash : DUMMY_PASSWORD_HASH;
+  const passwordMatches = await bcrypt.compare(input.password, passwordHash);
+
+  if (!user || user.role !== 'CUSTOMER' || !passwordMatches) {
+    await recordLoginFailure('customer', input.email, meta.ip);
+    throw ApiError.unauthenticated('Email or password is incorrect.');
+  }
+
+  await clearLoginFailures('customer', input.email, meta.ip);
+>>>>>>> origin/main
 
   await clearLoginAttempt(loginKey);
 

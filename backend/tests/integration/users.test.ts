@@ -6,9 +6,21 @@ import { prisma } from '../../src/db/prisma';
 import { createUser, resetDatabase, tokenFor } from '../helpers/db';
 
 let app: Express;
+let jpegBytes: Buffer;
+let webpBytes: Buffer;
 
-beforeAll(() => {
+beforeAll(async () => {
   app = createApp();
+  const image = sharp({
+    create: {
+      width: 1,
+      height: 1,
+      channels: 3,
+      background: { r: 12, g: 34, b: 56 },
+    },
+  });
+  jpegBytes = await image.clone().jpeg().toBuffer();
+  webpBytes = await image.clone().webp().toBuffer();
 });
 
 beforeEach(async () => {
@@ -119,6 +131,7 @@ describe('POST /api/users/me/password', () => {
 });
 
 describe('PUT /api/users/me/avatar', () => {
+<<<<<<< HEAD
   async function createPngDataUrl(): Promise<string> {
     const bytes = await sharp({
       create: { width: 1, height: 1, channels: 3, background: { r: 0, g: 0, b: 0 } },
@@ -127,6 +140,13 @@ describe('PUT /api/users/me/avatar', () => {
       .toBuffer();
     return `data:image/png;base64,${bytes.toString('base64')}`;
   }
+=======
+  const pngBytes = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  const validPng = `data:image/png;base64,${pngBytes.toString('base64')}`;
+>>>>>>> origin/main
 
   it('stores a supported image data URL', async () => {
     const user = await createUser();
@@ -137,6 +157,53 @@ describe('PUT /api/users/me/avatar', () => {
       .send({ dataUrl: validPng });
     expect(response.status).toBe(200);
     expect(response.body.avatarDataUrl).toBe(validPng);
+  });
+
+  it.each([
+    ['jpeg', 'image/jpeg', () => jpegBytes],
+    ['webp', 'image/webp', () => webpBytes],
+  ])('accepts real %s bytes', async (_label, mime, bytes) => {
+    const user = await createUser();
+    const dataUrl = `data:${mime};base64,${bytes().toString('base64')}`;
+    const response = await request(app)
+      .put('/api/users/me/avatar')
+      .set('Authorization', `Bearer ${tokenFor(user)}`)
+      .send({ dataUrl });
+    expect(response.status).toBe(200);
+  });
+
+  it('rejects bytes that do not match the declared image type', async () => {
+    const user = await createUser();
+    const response = await request(app)
+      .put('/api/users/me/avatar')
+      .set('Authorization', `Bearer ${tokenFor(user)}`)
+      .send({ dataUrl: `data:image/png;base64,${Buffer.from('not really a png').toString('base64')}` });
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects malformed image data even when it has a valid PNG signature', async () => {
+    const user = await createUser();
+    const malformedPng = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.from('not a decodable PNG'),
+    ]);
+    const response = await request(app)
+      .put('/api/users/me/avatar')
+      .set('Authorization', `Bearer ${tokenFor(user)}`)
+      .send({ dataUrl: `data:image/png;base64,${malformedPng.toString('base64')}` });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rejects a PNG data URL whose bytes are actually a JPEG', async () => {
+    const user = await createUser();
+    const response = await request(app)
+      .put('/api/users/me/avatar')
+      .set('Authorization', `Bearer ${tokenFor(user)}`)
+      .send({ dataUrl: `data:image/png;base64,${jpegBytes.toString('base64')}` });
+    expect(response.status).toBe(400);
   });
 
   it.each([
@@ -165,11 +232,12 @@ describe('PUT /api/users/me/avatar', () => {
 
   it('rejects images larger than 300 KB', async () => {
     const user = await createUser();
-    const tooLarge = `data:image/png;base64,${Buffer.alloc(301 * 1024).toString('base64')}`;
+    const tooLarge = Buffer.concat([pngBytes, Buffer.alloc(301 * 1024)]);
+    const dataUrl = `data:image/png;base64,${tooLarge.toString('base64')}`;
     const response = await request(app)
       .put('/api/users/me/avatar')
       .set('Authorization', `Bearer ${tokenFor(user)}`)
-      .send({ dataUrl: tooLarge });
+      .send({ dataUrl });
     expect(response.status).toBe(400);
   });
 });

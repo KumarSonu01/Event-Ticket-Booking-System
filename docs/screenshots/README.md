@@ -21,9 +21,15 @@ Playwright at the same two viewports:
   and `desktop-admin-locked`.
 - `mobile-*` equivalents for each customer screen plus the unlocked admin view.
 
+<<<<<<< HEAD
 The current admin flow uses privately provisioned per-admin credentials and a
 TOTP authenticator. Historical screenshots are visual references only; no
 credentials should be inferred from them.
+=======
+The demo customer is `aarav.sharma@stagepass.in` / `StagePass123!`. Admins are
+created individually with `npm run create-admin` and authenticate using their
+password plus an authenticator code.
+>>>>>>> origin/main
 
 ## `fidelity/`
 
