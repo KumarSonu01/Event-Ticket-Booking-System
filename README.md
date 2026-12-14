@@ -81,53 +81,121 @@ Side-by-side reference comparisons are in
 
 ## Getting started
 
+These steps take a fresh clone to a working customer site and admin console on
+your own machine.
+
 ### Prerequisites
 
 - Node.js 20 or newer
 - npm 10 or newer
 - PostgreSQL 16 (via Docker or a local install)
 
-### 1. Start PostgreSQL
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/KumarSonu01/Event-Ticket-Booking-System.git
+cd Event-Ticket-Booking-System
+```
+
+### 2. Start PostgreSQL
 
 Using Docker:
 
 ```bash
 cp .env.example .env         # Windows: copy .env.example .env
-# Set private database values in .env before starting Docker
+# Set private POSTGRES_* values in .env before starting Docker
 docker compose up -d
 ```
 
-Or create a local database and user, then set `DATABASE_URL` to your own
-connection string (do not use these placeholders literally):
+Or create the two databases in an existing PostgreSQL install:
 
-```
-postgresql://db-user:db-password@localhost:5432/stage_pass?schema=public
+```sql
+CREATE DATABASE stage_pass;
+CREATE DATABASE stage_pass_test;
 ```
 
-### 2. Backend
+`stage_pass` is the development database. `stage_pass_test` is dedicated to the
+Jest suite, which truncates its tables. Never point `TEST_DATABASE_URL` at
+`stage_pass`.
+
+### 3. Configure and start the backend
 
 ```bash
 cd backend
 npm install
 cp .env.example .env        # Windows: copy .env.example .env
-# Set DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD in backend/.env
+```
+
+Edit `backend/.env` and set every value used below:
+
+```dotenv
+NODE_ENV=development
+PORT=4000
+DATABASE_URL="postgresql://postgres:YOUR_DATABASE_PASSWORD@localhost:5432/stage_pass?schema=public"
+TEST_DATABASE_URL="postgresql://postgres:YOUR_DATABASE_PASSWORD@localhost:5432/stage_pass_test?schema=public"
+SESSION_SECRET="GENERATE_A_RANDOM_SECRET"
+SESSION_EXPIRES_IN="7d"
+FRONTEND_URL="http://localhost:5173"
+ADMIN_EMAIL="admin@example.com"
+ADMIN_PASSWORD="CHOOSE_A_STRONG_PASSWORD_WITH_12_PLUS_CHARACTERS"
+```
+
+Generate `SESSION_SECRET` with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+If you used the Docker option, use the `POSTGRES_USER`, `POSTGRES_PASSWORD` and
+`POSTGRES_DB` values from the root `.env` in `DATABASE_URL` instead of the
+placeholders above.
+
+Create the schema, seed the administrator and start the API:
+
+```bash
 npm run prisma:generate
 npm run prisma:migrate      # applies migrations and creates the schema
-npm run seed:admin          # creates or updates the configured administrator
+npm run seed:admin          # creates or updates the administrator from .env
 npm run dev                 # http://localhost:4000
 ```
 
-### 3. Frontend
+`npm run seed:admin` prints `Created administrator <email>` or
+`Updated administrator <email>`, never the password. Sign in with exactly the
+`ADMIN_EMAIL` and `ADMIN_PASSWORD` values in `backend/.env`. To change the admin
+password later, edit `ADMIN_PASSWORD`, run `npm run seed:admin` again and use the
+new value at the login screen.
+
+### 4. Configure and start the frontend
+
+Open a second terminal:
 
 ```bash
 cd frontend
 npm install
+cp .env.example .env        # Windows: copy .env.example .env
 npm run dev                 # http://localhost:5173
 ```
 
-Set the public API base URL in `frontend/.env` using
-`frontend/.env.example` (`VITE_API_URL`). It is the only frontend environment
-setting and is public configuration, not a credential.
+`frontend/.env` contains only `VITE_API_URL=http://localhost:4000/api`. It is
+public configuration, not a credential. Never put database, session, or admin
+secrets in a `VITE_` variable: Vite bundles those values into the browser code.
+
+### 5. Open the app and sign in
+
+| Page | URL |
+|------|-----|
+| Customer site | `http://localhost:5173` |
+| Admin console | `http://localhost:5173/admin` |
+| API health check | `http://localhost:4000/api/health` |
+
+Register a customer from the sign-in page, or sign in to the admin console with
+the `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `backend/.env`. There is no default
+admin password in the repository.
+
+### 6. Stop the servers
+
+Press `Ctrl+C` in the backend and frontend terminals. Stop PostgreSQL with
+`docker compose down` for Docker, or `pg_ctl stop` for a local install.
 
 ## Environment variables
 
