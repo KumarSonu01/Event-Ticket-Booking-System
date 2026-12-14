@@ -3,7 +3,6 @@ import bcrypt from 'bcrypt';
 import { prisma } from '../../db/prisma';
 import { ApiError } from '../../common/errors';
 import { signAuthToken } from '../../common/utils/jwt';
-import { decryptTotpSecret, verifyTotpCode } from '../../common/utils/totp';
 import { toPublicUser, type PublicUser } from '../auth/auth.service';
 import {
   clearLoginAttempt,
@@ -14,15 +13,21 @@ import {
 import type { AdminLoginInput } from './admin-auth.schemas';
 
 const SESSION_TTL_MS = 15 * 60 * 1000;
-const GENERIC_LOGIN_ERROR = 'Email, password or authenticator code is incorrect.';
+const GENERIC_LOGIN_ERROR = 'Email or password is incorrect.';
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(randomBytes(32).toString('hex'), 12);
+const ADMIN_PASSWORD_COST = 12;
 
 export interface AdminLoginResult {
   token: string;
   user: PublicUser;
 }
 
-/** Authenticates an administrator with a password and a valid TOTP code. */
+export interface AdminProvisionInput {
+  email: string;
+  password: string;
+}
+
+/** Authenticates an administrator with an email address and password only. */
 export async function loginAdmin(
   input: AdminLoginInput,
   ip: string,
@@ -30,22 +35,30 @@ export async function loginAdmin(
   const attemptKey = loginAttemptKey(input.email, ip);
   const locked = await isLoginLocked(attemptKey);
   const user = await prisma.user.findUnique({ where: { email: input.email } });
+
+  if (locked) {
+    await prisma.adminAuditLog.create({
+      data: {
+        adminId: user?.role === 'ADMIN' ? user.id : null,
+        action: 'LOGIN_FAILED',
+        entityType: 'AdminSession',
+        ip,
+      },
+    });
+    throw new ApiError(
+      429,
+      'TOO_MANY_ATTEMPTS',
+      'Too many failed sign-in attempts. Please try again in 15 minutes.',
+    );
+  }
+
   const passwordMatches = await bcrypt.compare(
     input.password,
     user?.passwordHash ?? DUMMY_PASSWORD_HASH,
   );
-  const totpCode = input.totpCode ?? '';
-  const totpMatches =
-    user?.role === 'ADMIN' &&
-    user.encryptedTotpSecret &&
-    /^\d{6}$/.test(totpCode)
-      ? verifyTotpCode(totpCode, decryptTotpSecret(user.encryptedTotpSecret))
-      : false;
 
-  if (locked || !user || user.role !== 'ADMIN' || !passwordMatches || !totpMatches) {
-    if (!locked) {
-      await recordFailedLogin(attemptKey);
-    }
+  if (!user || user.role !== 'ADMIN' || !passwordMatches) {
+    await recordFailedLogin(attemptKey);
     await prisma.adminAuditLog.create({
       data: {
         adminId: user?.role === 'ADMIN' ? user.id : null,
@@ -95,8 +108,70 @@ export async function getAdminSession(adminId: string): Promise<PublicUser> {
   return toPublicUser(user);
 }
 
+/**
+ * Creates or updates an administrator account from trusted server-side input.
+ *
+ * Only the `seed:admin` script calls this. Existing customer accounts are never
+ * promoted, and re-running the script rotates the password and revokes any live
+ * sessions for that administrator.
+ */
+export async function ensureAdminAccount(
+  input: AdminProvisionInput,
+): Promise<{ created: boolean; user: PublicUser }> {
+  const email = input.email.trim().toLowerCase();
+  if (input.password.length < 12) {
+    throw ApiError.validation('Admin passwords must be at least 12 characters.', [
+      { field: 'password', message: 'Admin passwords must be at least 12 characters.' },
+    ]);
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing && existing.role !== 'ADMIN') {
+    throw ApiError.validation('That email belongs to a customer account.', [
+      { field: 'email', message: 'That email belongs to a customer account.' },
+    ]);
+  }
+
+  const passwordHash = await bcrypt.hash(input.password, ADMIN_PASSWORD_COST);
+  const user = await prisma.$transaction(async (tx) => {
+    const saved = existing
+      ? await tx.user.update({
+          where: { id: existing.id },
+          data: { role: 'ADMIN', passwordHash },
+        })
+      : await tx.user.create({
+          data: {
+            name: email.split('@')[0] ?? 'Administrator',
+            email,
+            passwordHash,
+            role: 'ADMIN',
+          },
+        });
+
+    await tx.adminSession.updateMany({
+      where: { adminId: saved.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    await tx.adminAuditLog.create({
+      data: {
+        adminId: saved.id,
+        action: existing ? 'ADMIN_PASSWORD_ROTATED' : 'ADMIN_CREATED',
+        entityType: 'AdminSession',
+        ip: 'seed-script',
+      },
+    });
+    return saved;
+  });
+
+  return { created: !existing, user: toPublicUser(user) };
+}
+
 /** Revokes the current admin session and records the logout event atomically. */
-export async function logoutAdmin(adminId: string, sessionId: string, ip: string): Promise<void> {
+export async function logoutAdmin(
+  adminId: string,
+  sessionId: string,
+  ip: string,
+): Promise<void> {
   await prisma.$transaction([
     prisma.adminSession.update({
       where: { id: sessionId },

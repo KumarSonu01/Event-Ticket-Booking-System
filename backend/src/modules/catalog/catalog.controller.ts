@@ -2,7 +2,7 @@
 import { asyncHandler } from '../../common/middleware/error-handler';
 import { ApiError } from '../../common/errors';
 import {
-  findEventById,
+  findPublishedEventById,
   findUpcomingEvents,
   searchUpcomingEvents,
 } from '../events/event.repository';
@@ -29,8 +29,8 @@ export const searchEventsController = asyncHandler(async (req: Request, res: Res
 
 /** Handles `GET /api/events/:id` â€” single event details for the booking page. */
 export const getEventController = asyncHandler(async (req: Request, res: Response) => {
-  const event = await findEventById(String(req.params.id));
-  if (!event || event.archivedAt) {
+  const event = await findPublishedEventById(String(req.params.id));
+  if (!event) {
     throw ApiError.notFound('Event not found.');
   }
   res.status(200).json(event);

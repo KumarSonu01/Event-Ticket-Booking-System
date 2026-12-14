@@ -1,8 +1,5 @@
 import { Router } from 'express';
-import {
-  requireAdminSession,
-  requireCsrfHeader,
-} from '../../common/middleware/auth';
+import { requireAdminSession, requireCsrfHeader } from '../../common/middleware/auth';
 import { validate } from '../../common/middleware/validate';
 import { emptyBodySchema, emptyQuerySchema } from '../../common/validation.schemas';
 import {
@@ -20,10 +17,11 @@ import {
 } from './admin-auth.controller';
 import {
   addSeatsController,
-  archiveEventController,
   createEventController,
   deleteEventController,
+  getEventController,
   listAllEventsController,
+  patchEventController,
   updateEventController,
 } from './admin.controller';
 
@@ -59,20 +57,26 @@ adminRouter.post(
 adminRouter.get(
   '/admin/events',
   ...adminOnly,
-  validate(emptyBodySchema),
   validate(adminListQuerySchema, 'query'),
   listAllEventsController,
 );
 adminRouter.post(
-  '/events',
+  '/admin/events',
   ...adminOnly,
   requireCsrfHeader,
   validate(emptyQuerySchema, 'query'),
   validate(createEventSchema),
   createEventController,
 );
+adminRouter.get(
+  '/admin/events/:id',
+  ...adminOnly,
+  validate(emptyQuerySchema, 'query'),
+  validate(eventIdParamsSchema, 'params'),
+  getEventController,
+);
 adminRouter.put(
-  '/events/:id',
+  '/admin/events/:id',
   ...adminOnly,
   requireCsrfHeader,
   validate(emptyQuerySchema, 'query'),
@@ -80,8 +84,17 @@ adminRouter.put(
   validate(updateEventSchema),
   updateEventController,
 );
+adminRouter.patch(
+  '/admin/events/:id',
+  ...adminOnly,
+  requireCsrfHeader,
+  validate(emptyQuerySchema, 'query'),
+  validate(eventIdParamsSchema, 'params'),
+  validate(updateEventSchema),
+  patchEventController,
+);
 adminRouter.delete(
-  '/events/:id',
+  '/admin/events/:id',
   ...adminOnly,
   requireCsrfHeader,
   validate(emptyQuerySchema, 'query'),
@@ -90,16 +103,7 @@ adminRouter.delete(
   deleteEventController,
 );
 adminRouter.post(
-  '/events/:id/archive',
-  ...adminOnly,
-  requireCsrfHeader,
-  validate(emptyQuerySchema, 'query'),
-  validate(emptyBodySchema),
-  validate(eventIdParamsSchema, 'params'),
-  archiveEventController,
-);
-adminRouter.post(
-  '/events/:id/add-seats',
+  '/admin/events/:id/add-seats',
   ...adminOnly,
   requireCsrfHeader,
   validate(emptyQuerySchema, 'query'),

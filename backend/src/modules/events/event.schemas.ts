@@ -1,9 +1,10 @@
 import { z } from 'zod';
-import { EVENT_CATEGORIES, EVENT_LAYOUTS } from '../../common/constants';
+import { EVENT_CATEGORIES, EVENT_LAYOUTS, EVENT_STATUSES } from '../../common/constants';
 import { parseDateOnlyToKolkataStart } from '../../common/utils/dates';
 
 const categoryEnum = z.enum(EVENT_CATEGORIES);
 const layoutEnum = z.enum(EVENT_LAYOUTS);
+const statusEnum = z.enum(EVENT_STATUSES);
 
 const isoDateTime = z
   .string()
@@ -23,6 +24,8 @@ export const createEventSchema = z
     dateTime: isoDateTime,
     priceCents: z.number().int('Price must be a whole number of paise.').min(0, 'Price cannot be negative.'),
     seatsAvailable: z.number().int('Seats must be a whole number.').min(0, 'Seats cannot be negative.'),
+    status: statusEnum.optional(),
+    imageDataUrl: z.string().trim().min(1, 'Image data is empty.').max(450_000).optional().nullable(),
   })
   .strict();
 
@@ -60,6 +63,7 @@ export interface SearchFilters {
   name?: string;
   venue?: string;
   categories?: (typeof EVENT_CATEGORIES)[number][];
+  statuses?: (typeof EVENT_STATUSES)[number][];
   dateFrom?: Date;
   dateToExclusive?: Date;
   minPriceCents?: number;
@@ -102,7 +106,7 @@ export const searchQuerySchema = z
     }
   });
 
-/** Schema for admin listing filters (`name`, `venue`, `category`). */
+/** Schema for admin listing filters (`name`, `venue`, `category`, `status`, dates). */
 export const adminListQuerySchema = z
   .object({
     name: singleString.trim().min(1).max(200).optional(),
@@ -111,8 +115,23 @@ export const adminListQuerySchema = z
       .transform((value) => value.split(',').map((part) => part.trim()).filter(Boolean))
       .pipe(z.array(categoryEnum).min(1, 'Choose at least one valid category.'))
       .optional(),
+    status: singleString
+      .transform((value) => value.split(',').map((part) => part.trim()).filter(Boolean))
+      .pipe(z.array(statusEnum).min(1, 'Choose at least one valid status.'))
+      .optional(),
+    dateFrom: dateOnly.optional(),
+    dateTo: dateOnly.optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.dateFrom && value.dateTo && value.dateFrom > value.dateTo) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['dateTo'],
+        message: 'The end date must be on or after the start date.',
+      });
+    }
+  });
 
 /** Converts validated search query data into repository filters. */
 export function toSearchFilters(query: z.infer<typeof searchQuerySchema>): SearchFilters {
@@ -136,5 +155,11 @@ export function toAdminFilters(query: z.infer<typeof adminListQuerySchema>): Sea
   if (query.name) filters.name = query.name;
   if (query.venue) filters.venue = query.venue;
   if (query.category) filters.categories = query.category;
+  if (query.status) filters.statuses = query.status;
+  if (query.dateFrom) filters.dateFrom = parseDateOnlyToKolkataStart(query.dateFrom) ?? undefined;
+  if (query.dateTo) {
+    const start = parseDateOnlyToKolkataStart(query.dateTo);
+    if (start) filters.dateToExclusive = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  }
   return filters;
 }

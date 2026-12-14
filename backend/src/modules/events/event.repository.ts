@@ -2,9 +2,13 @@ import { Prisma, type Event } from '@prisma/client';
 import { prisma } from '../../db/prisma';
 import type { SearchFilters } from './event.schemas';
 
-/** Builds a Prisma `where` clause for upcoming events matching the filters. */
+/** Builds a Prisma `where` clause for upcoming published events matching the filters. */
 export function buildUpcomingWhere(filters: SearchFilters, now: Date): Prisma.EventWhereInput {
-  const where: Prisma.EventWhereInput = { dateTime: { gt: now }, archivedAt: null };
+  const where: Prisma.EventWhereInput = {
+    dateTime: { gt: now },
+    archivedAt: null,
+    status: 'PUBLISHED',
+  };
 
   if (filters.name) {
     where.OR = [
@@ -49,13 +53,22 @@ export function buildAdminWhere(filters: SearchFilters): Prisma.EventWhereInput 
   if (filters.categories && filters.categories.length > 0) {
     where.category = { in: filters.categories };
   }
+  if (filters.statuses && filters.statuses.length > 0) {
+    where.status = { in: filters.statuses };
+  }
+  if (filters.dateFrom || filters.dateToExclusive) {
+    where.dateTime = {
+      ...(filters.dateFrom ? { gte: filters.dateFrom } : {}),
+      ...(filters.dateToExclusive ? { lt: filters.dateToExclusive } : {}),
+    };
+  }
   return where;
 }
 
-/** Lists upcoming events ordered by soonest first. */
+/** Lists upcoming published events ordered by soonest first. */
 export function findUpcomingEvents(now: Date = new Date()): Promise<Event[]> {
   return prisma.event.findMany({
-    where: { dateTime: { gt: now }, archivedAt: null },
+    where: { dateTime: { gt: now }, archivedAt: null, status: 'PUBLISHED' },
     orderBy: { dateTime: 'asc' },
   });
 }
@@ -79,6 +92,13 @@ export function findAllEvents(filters: SearchFilters = {}): Promise<Event[]> {
 /** Finds one event by id. */
 export function findEventById(id: string): Promise<Event | null> {
   return prisma.event.findUnique({ where: { id } });
+}
+
+/** Finds a published, unarchived event for public catalogue routes. */
+export function findPublishedEventById(id: string): Promise<Event | null> {
+  return prisma.event.findFirst({
+    where: { id, status: 'PUBLISHED', archivedAt: null },
+  });
 }
 
 /** Finds one event by its unique code. */

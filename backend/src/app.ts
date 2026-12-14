@@ -29,12 +29,12 @@ export function createApp(): express.Express {
           scriptSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
           imgSrc: ["'self'", 'data:'],
-          connectSrc: ["'self'", env.CLIENT_ORIGIN],
+          connectSrc: ["'self'", env.FRONTEND_URL],
         },
       },
     }),
   );
-  app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
+  app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
   if (env.NODE_ENV !== 'test') {
     app.use(morgan('dev'));

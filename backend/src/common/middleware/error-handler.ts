@@ -21,6 +21,20 @@ export function errorHandler(
     return;
   }
 
+  if (
+    error instanceof SyntaxError &&
+    'status' in error &&
+    (error as SyntaxError & { status?: number }).status === 400
+  ) {
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'The request body must be valid JSON.',
+      },
+    });
+    return;
+  }
+
   if (error instanceof ZodError) {
     res.status(400).json({
       error: {

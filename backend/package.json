@@ -9,11 +9,10 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "test:coverage": "jest --runInBand --coverage",
-    "create-admin": "tsx scripts/create-admin.ts",
+    "seed:admin": "tsx scripts/seed-admin.ts",
+    "create-admin": "tsx scripts/seed-admin.ts",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
-    "seed": "tsx prisma/seed.ts",
-    "rotate-admin-totp-key": "tsx scripts/rotate-admin-totp-key.ts"
+    "prisma:migrate": "prisma migrate dev"
   },
   "keywords": [],
   "author": "",
@@ -29,7 +28,6 @@
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.12.1",
-    "otplib": "^12.0.1",
     "sharp": "^0.33.5",
     "zod": "^4.6.7"
   },

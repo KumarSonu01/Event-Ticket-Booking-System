@@ -1,13 +1,15 @@
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../../common/middleware/error-handler';
 import { ApiError } from '../../common/errors';
+import { env } from '../../config/env';
 import { requestIp } from '../../common/utils/request-ip';
 import { getAdminSession, loginAdmin, logoutAdmin } from './admin-auth.service';
 
 const ADMIN_COOKIE = 'sp_admin';
+const isProduction = env.NODE_ENV === 'production';
 const ADMIN_COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: true,
+  secure: isProduction,
   sameSite: 'strict' as const,
   path: '/api',
   maxAge: 15 * 60 * 1000,
@@ -37,7 +39,7 @@ export const adminLogoutController = asyncHandler(async (req: Request, res: Resp
   await logoutAdmin(req.auth.sub, req.auth.jti, requestIp(req));
   res.clearCookie(ADMIN_COOKIE, {
     httpOnly: true,
-    secure: true,
+    secure: isProduction,
     sameSite: 'strict',
     path: '/api',
   });

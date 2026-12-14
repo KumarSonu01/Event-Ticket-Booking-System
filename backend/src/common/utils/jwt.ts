@@ -13,13 +13,14 @@ export interface AuthTokenPayload {
 
 /** Signs a JWT for the given user identity. */
 export function signAuthToken(payload: AuthTokenPayload): string {
-  const audience = payload.aud ?? (payload.role === 'ADMIN' ? 'admin' : 'customer');
+  const { aud, jti, ...claims } = payload;
+  const audience = aud ?? (payload.role === 'ADMIN' ? 'admin' : 'customer');
   const options: SignOptions = {
     audience,
-    expiresIn: audience === 'admin' ? '15m' : (env.JWT_EXPIRES_IN as SignOptions['expiresIn']),
-    ...(payload.jti ? { jwtid: payload.jti } : {}),
+    expiresIn: audience === 'admin' ? '15m' : (env.SESSION_EXPIRES_IN as SignOptions['expiresIn']),
+    ...(jti ? { jwtid: jti } : {}),
   };
-  return jwt.sign({ ...payload, aud: audience }, env.JWT_SECRET, options);
+  return jwt.sign(claims, env.SESSION_SECRET, options);
 }
 
 /**
@@ -28,7 +29,7 @@ export function signAuthToken(payload: AuthTokenPayload): string {
  * @throws JsonWebTokenError / TokenExpiredError when the token is invalid.
  */
 export function verifyAuthToken(token: string): AuthTokenPayload {
-  const decoded = jwt.verify(token, env.JWT_SECRET, { audience: ['customer', 'admin'] });
+  const decoded = jwt.verify(token, env.SESSION_SECRET, { audience: ['customer', 'admin'] });
   if (typeof decoded === 'string') {
     throw new jwt.JsonWebTokenError('Malformed token payload.');
   }
