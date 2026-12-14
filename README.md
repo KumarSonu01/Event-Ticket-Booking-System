@@ -3,8 +3,8 @@
 Stage Pass is a full-stack event ticket booking system for live concerts, comedy,
 theatre, sports, conferences and festivals in Chakradharpur. Customers can search
 the catalogue, lock seats or standing passes, and receive an instant digital QR
-door pass. Administrators use a separate TOTP-protected console for creating,
-editing, expanding and removing events.
+door pass. Administrators use a separate password-protected console for creating,
+editing, publishing, cancelling and removing events.
 
 The UI is a pixel-faithful implementation of the eight reference screens in
 `design/stitch/`. The API is built with strict TypeScript, Express, Prisma and
@@ -39,8 +39,10 @@ Side-by-side reference comparisons are in
 - **Fair cancellation** before showtime, releasing seats back into inventory
   exactly once.
 - **Profile management**: name, age, email, avatar and password.
-- **Admin console**: create events, edit details, add seats and delete cancelled
-  shows. Events with confirmed bookings are protected.
+- **Admin console**: create draft, published or cancelled events with artwork;
+  search and filter by status or date; edit any detail, expand seat inventory,
+  publish/unpublish/cancel, and delete. Events with confirmed bookings are
+  soft-deleted so ticket holders keep their passes.
 - **Role separation**: customer bearer tokens and administrator cookie sessions
   have different audiences and API guards. Admin accounts are provisioned only
   by the platform team.
@@ -49,7 +51,7 @@ Side-by-side reference comparisons are in
 
 | Layer | Tools |
 |-------|-------|
-| Backend | Node.js 20+, TypeScript (strict), Express 5, Prisma 6, PostgreSQL 16, Zod, bcrypt, jsonwebtoken, otplib, sharp, Helmet, CORS |
+| Backend | Node.js 20+, TypeScript (strict), Express 5, Prisma 6, PostgreSQL 16, Zod, bcrypt, jsonwebtoken, sharp, Helmet, CORS |
 | Backend tests | Jest, ts-jest, Supertest, real PostgreSQL test database |
 | Frontend | Vite, React 18, TypeScript (strict), React Router 6, TanStack Query 5, qrcode.react, Tailwind CSS with PostCSS |
 | Frontend tests | Vitest, Testing Library, jsdom, V8 coverage |
@@ -108,12 +110,10 @@ postgresql://db-user:db-password@localhost:5432/stage_pass?schema=public
 cd backend
 npm install
 cp .env.example .env        # Windows: copy .env.example .env
-# Set DATABASE_URL, JWT_SECRET and a random 64-character hex
-# ADMIN_TOTP_ENCRYPTION_KEY in backend/.env
+# Set DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD in backend/.env
 npm run prisma:generate
 npm run prisma:migrate      # applies migrations and creates the schema
-npm run seed                # creates sample events; optional demo customer data is env-configured
-npm run create-admin        # securely provisions a per-admin password and TOTP secret
+npm run seed:admin          # creates or updates the configured administrator
 npm run dev                 # http://localhost:4000
 ```
 
@@ -139,13 +139,14 @@ Create `backend/.env` from `backend/.env.example`.
 | `PORT` | yes | API listening port |
 | `DATABASE_URL` | yes | PostgreSQL connection string |
 | `TEST_DATABASE_URL` | tests | Dedicated PostgreSQL test database URL |
-| `JWT_SECRET` | yes | Private random signing key, minimum 16 characters |
-| `JWT_EXPIRES_IN` | no | Customer token lifetime (default `7d`) |
-| `CLIENT_ORIGIN` | yes | Exact allowed frontend origin |
-| `ADMIN_TOTP_ENCRYPTION_KEY` | yes outside tests | 32-byte key encoded as 64 hex characters |
-| `DEMO_CUSTOMER_NAME` | no | Optional demo customer name for `npm run seed` |
-| `DEMO_CUSTOMER_EMAIL` | no | Optional demo customer email for `npm run seed` |
-| `DEMO_CUSTOMER_PASSWORD` | no | Optional demo customer password (minimum 12 characters) |
+| `SESSION_SECRET` | yes | Private random signing key, minimum 16 characters |
+| `SESSION_EXPIRES_IN` | no | Customer token lifetime (default `7d`) |
+| `FRONTEND_URL` | yes | Exact allowed frontend origin |
+| `ADMIN_EMAIL` | for `seed:admin` | Administrator email written by the seed script |
+| `ADMIN_PASSWORD` | for `seed:admin` | Administrator password, minimum 12 characters |
+
+The API refuses to start when a required variable is missing or still contains
+the `replace-with` placeholder from the example file.
 
 Never put backend credentials in `frontend/.env`; Vite bundles `VITE_` values
 into public JavaScript. The frontend receives only `VITE_API_URL`.
@@ -161,18 +162,19 @@ All responses are JSON. Customer-protected routes expect
 | `GET` | `/api/health` | public | Health check |
 | `POST` | `/api/auth/register` | public | Create a customer account |
 | `POST` | `/api/auth/login` | public | Customer sign in |
-| `POST` | `/api/admin/auth/login` | public | Admin email, password and TOTP login; sets `sp_admin` |
+| `POST` | `/api/admin/auth/login` | public | Admin email and password login; sets `sp_admin` |
 | `GET` | `/api/admin/auth/session` | admin cookie | Validate the current admin session |
 | `POST` | `/api/admin/auth/logout` | admin cookie + CSRF header | Revoke the current admin session |
-| `GET` | `/api/events` | authenticated | List upcoming events |
-| `GET` | `/api/events/search` | authenticated | Search upcoming events |
-| `GET` | `/api/events/:id` | authenticated | Fetch one event |
-| `POST` | `/api/events` | admin | Create an event |
-| `PUT` | `/api/events/:id` | admin | Update an event |
-| `DELETE` | `/api/events/:id` | admin | Delete an event |
-| `POST` | `/api/events/:id/add-seats` | admin | Expand seat inventory |
-| `POST` | `/api/events/:id/archive` | admin | Hide an event while preserving existing bookings |
-| `GET` | `/api/admin/events` | admin | List all events including past |
+| `GET` | `/api/events` | authenticated | List published upcoming events |
+| `GET` | `/api/events/search` | authenticated | Search published upcoming events |
+| `GET` | `/api/events/:id` | authenticated | Fetch one published event |
+| `GET` | `/api/admin/events` | admin | List all events, including drafts, cancelled and past |
+| `POST` | `/api/admin/events` | admin | Create a draft, published or cancelled event |
+| `GET` | `/api/admin/events/:id` | admin | Read one event, including unpublished ones |
+| `PUT` | `/api/admin/events/:id` | admin | Replace event details |
+| `PATCH` | `/api/admin/events/:id` | admin | Update selected fields, such as `status` |
+| `DELETE` | `/api/admin/events/:id` | admin | Delete, or soft-delete when bookings exist |
+| `POST` | `/api/admin/events/:id/add-seats` | admin | Expand seat inventory |
 | `POST` | `/api/events/:id/book` | customer | Book 1–6 tickets |
 | `GET` | `/api/bookings/me` | customer | List the current customer's bookings |
 | `POST` | `/api/bookings/:id/cancel` | customer | Cancel a booking |
@@ -207,6 +209,8 @@ Errors use `{ "error": { "code": "...", "message": "...", "details": [...] } }`.
 | `409` | `ALREADY_CANCELLED` | Booking was already cancelled |
 | `409` | `EVENT_HAS_BOOKINGS` | Event still has confirmed bookings |
 | `409` | `EVENT_ARCHIVED` | Archived event cannot accept new bookings |
+| `409` | `EVENT_NOT_PUBLISHED` | Draft or cancelled event cannot be booked |
+| `429` | `TOO_MANY_ATTEMPTS` | Login throttled after five failures in 15 minutes |
 
 ## Security model
 
@@ -215,31 +219,32 @@ Customer authentication uses `POST /api/auth/login` and returns a JWT with
 account role in PostgreSQL. Admin credentials cannot authenticate through this
 pipeline, and admin JWTs are rejected on customer routes.
 
-Administrators use a separate `POST /api/admin/auth/login` pipeline with email,
-password and a mandatory six-digit TOTP code. Provision accounts interactively
-with `cd backend && npm run create-admin`; the password is hidden at the prompt,
-must be at least 12 characters and is hashed with bcrypt cost 12. The command
-prints the one-time `otpauth://` URI for authenticator enrollment. TOTP secrets
-are encrypted at rest with AES-256-GCM using the server-only
-`ADMIN_TOTP_ENCRYPTION_KEY`.
+Administrators use a separate `POST /api/admin/auth/login` pipeline with email
+and password only. Provision the configured account with
+`cd backend && npm run seed:admin`, which reads `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` from the environment, enforces a 12-character minimum and
+hashes the password with bcrypt cost 12. The command is safe to re-run: it
+creates the account when missing, updates the password when present, refuses to
+promote an existing customer account and revokes that administrator's sessions.
+It never prints the password.
 
-Successful admin login sets an HTTP-only, Secure, SameSite=Strict `sp_admin`
-cookie containing a JWT with `aud: "admin"` and a 15-minute expiry. The server
-stores a revocable session and re-checks both that session and the user's ADMIN
-role on every admin request. State-changing cookie requests also require the
-`X-Requested-With: Stage-Pass` CSRF header. Login attempts are limited to five
-failures per email/IP pair per 15 minutes; errors do not reveal whether an
-account exists. Admin logins, failures, logout and event mutations are recorded
-in `AdminAuditLog`.
+Successful admin login sets an HTTP-only, Secure in production, SameSite=Strict
+`sp_admin` cookie containing a JWT with `aud: "admin"` and a 15-minute expiry.
+The server stores a revocable session and re-checks both that session and the
+user's ADMIN role on every admin request. State-changing cookie requests also
+require the `X-Requested-With: Stage-Pass` CSRF header. Login attempts are
+limited to five failures per email/IP pair per 15 minutes; the lockout response
+and the login failure message are generic and do not reveal whether an account
+exists. Admin logins, failed logins, logout and every event mutation are
+recorded in `AdminAuditLog`.
 
-Generate a new 32-byte key for key rotation and back up the database. Stop the
-API, set `ADMIN_TOTP_ENCRYPTION_KEY` to the new 64-character hex value and
-temporarily set `ADMIN_TOTP_ENCRYPTION_KEY_OLD` to the existing value, then run
-`cd backend && npm run rotate-admin-totp-key`. This transactionally re-encrypts
-all stored TOTP secrets. Remove the old variable and restart the API only after
-the command succeeds. If an administrator must be revoked, demote the account
-from ADMIN or delete it in the database; role checks invalidate its sessions
-immediately, and deleting the user cascades its stored sessions.
+The two pipelines are fully separate: customer tokens carry `aud: "customer"`
+and are rejected on `/api/admin/*`; admin cookies carry `aud: "admin"` and are
+never accepted on customer routes. To revoke an administrator, delete the user
+or change its role away from ADMIN in PostgreSQL; the per-request database check
+invalidates the next request and the user's stored sessions are removed. Rotate
+`SESSION_SECRET` to invalidate every outstanding customer token and admin cookie
+session at once.
 
 ## Testing
 
